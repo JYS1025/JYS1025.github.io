@@ -176,10 +176,9 @@ export default function AboutPage() {
                 </figure>
             </section>
 
-            <section className="profile-section portrait-note">
+            <section className="profile-section portrait-note" id="contact">
                 <div className="portrait">
-                    <Image src="/hero-image.webp" alt="Yoonseong Jeong" className="hide-on-dark" width={100} height={128} />
-                    <Image src="/hero-image-dark.webp" alt="Yoonseong Jeong" className="show-on-dark" width={100} height={128} />
+                    <Image src="/profile.jpg" alt="Yoonseong Jeong" width={496} height={638} />
                 </div>
                 <div>
                     <h2>Get in touch</h2>

@@ -205,8 +205,6 @@
 .portrait-note { display: flex; align-items: center; gap: 1.1em; }
 .portrait { width: 15%; max-width: 94px; flex: none; }
 .portrait img { border-radius: 18%; width: 100%; height: auto; }
-.show-on-dark, .dark .hide-on-dark { display: none; }
-.dark .show-on-dark { display: block; }
 body:has(.profile-page) .site-footer { display: none; }
 html:has(.profile-page) { scrollbar-width: none; }
 html:has(.profile-page)::-webkit-scrollbar { display: none; }

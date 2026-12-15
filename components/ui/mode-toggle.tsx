@@ -1,45 +1,28 @@
 "use client"
 
-import * as React from "react"
 import { Moon, Sun, Monitor } from "lucide-react"
 import { useTheme } from "next-themes"
+import { useSyncExternalStore } from "react"
 
-import { Button } from "@/components/ui/button"
+const subscribe = () => () => {}
 
-const ORDER: ("light" | "dark" | "system")[] = ["light", "dark", "system"]
+const modes = {
+    light: { Icon: Sun, next: "dark" },
+    dark: { Icon: Moon, next: "system" },
+    system: { Icon: Monitor, next: "light" },
+} as const
 
 export function ModeToggle() {
     const { theme, setTheme } = useTheme()
-    const [mounted, setMounted] = React.useState(false)
-
-    React.useEffect(() => setMounted(true), [])
-
-    const next = () => {
-        const current = (ORDER.includes(theme as "light" | "dark" | "system") ? theme : "system") as "light" | "dark" | "system"
-        const idx = ORDER.indexOf(current)
-        setTheme(ORDER[(idx + 1) % ORDER.length])
-    }
-
-    const label = !mounted ? "Toggle theme" : theme === "dark" ? "Dark" : theme === "light" ? "Light" : "System"
+    const mounted = useSyncExternalStore(subscribe, () => true, () => false)
+    const current = mounted && (theme === "dark" || theme === "system") ? theme : "light"
+    const { Icon, next } = modes[current]
+    const label = `Theme: ${current}. Switch to ${next}`
 
     return (
-        <Button
-            variant="ghost"
-            size="icon"
-            onClick={next}
-            aria-label={`Theme: ${label}. Click to change.`}
-            title={`Theme: ${label}`}
-        >
-            {!mounted ? (
-                <Sun className="h-[1.2rem] w-[1.2rem]" />
-            ) : theme === "dark" ? (
-                <Moon className="h-[1.2rem] w-[1.2rem]" />
-            ) : theme === "light" ? (
-                <Sun className="h-[1.2rem] w-[1.2rem]" />
-            ) : (
-                <Monitor className="h-[1.2rem] w-[1.2rem]" />
-            )}
-            <span className="sr-only">{label}</span>
-        </Button>
+        <button type="button" className="tool" onClick={() => setTheme(next)}
+            aria-label={label} data-hint={`Theme · ${current}`}>
+            <Icon />
+        </button>
     )
 }

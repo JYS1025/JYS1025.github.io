@@ -1,6 +1,6 @@
 import fs from 'fs'
 import path from 'path'
-import { execSync } from 'child_process'
+import { execFileSync } from 'child_process'
 import matter from 'gray-matter'
 
 const postsDirectory = path.join(process.cwd(), 'posts')
@@ -15,22 +15,14 @@ function getIgnoredFiles(): Set<string> {
     if (ignoredFilesCache) return ignoredFilesCache
     ignoredFilesCache = new Set()
     try {
-        const output = execSync('git status --ignored --porcelain=v1 posts/', {
+        const output = execFileSync('git', ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', 'posts/'], {
             encoding: 'utf8',
             stdio: ['pipe', 'pipe', 'ignore'],
         })
-        output.split('\n').forEach((line) => {
-            if (line.startsWith('!! ')) {
-                let p = line.slice(3).trim()
-                if (p.startsWith('"') && p.endsWith('"')) {
-                    try {
-                        p = JSON.parse(p)
-                    } catch {}
-                }
-                const base = path.basename(p)
-                ignoredFilesCache!.add(base.normalize('NFC'))
-            }
-        })
+        // NUL-delimited output preserves non-ASCII paths without Git's octal quoting.
+        for (const file of output.split('\0')) {
+            if (file) ignoredFilesCache.add(path.basename(file).normalize('NFC'))
+        }
     } catch {
         // Fallback: treat as public if git is unavailable
     }
@@ -50,6 +42,12 @@ export interface BlogPost {
     topics: string[]
     content: string
     readingTime: number
+}
+
+export type PostSummary = Omit<BlogPost, "content">
+
+export function summarizePost({ slug, title, description, date, topics, readingTime }: BlogPost): PostSummary {
+    return { slug, title, description, date, topics, readingTime }
 }
 
 export interface Topic {
@@ -136,7 +134,7 @@ export function getPosts(): BlogPost[] {
     // Sort posts by date (newest first). Parse to Date so malformed or
     // non-ISO frontmatter values fall back gracefully rather than flipping
     // lexicographic order on edge cases.
-    return allPostsData.sort((a, b) => {
+    const sorted = allPostsData.sort((a, b) => {
         const ta = new Date(a.date).getTime()
         const tb = new Date(b.date).getTime()
         if (Number.isNaN(ta) && Number.isNaN(tb)) return 0
@@ -144,6 +142,8 @@ export function getPosts(): BlogPost[] {
         if (Number.isNaN(tb)) return -1
         return tb - ta
     })
+    if (process.env.NODE_ENV === 'production') postsCache = sorted
+    return sorted
 }
 
 // Cache for slug to filename mapping
@@ -171,7 +171,7 @@ export function getPostBySlug(slug: string): BlogPost | null {
         const slugMap = getSlugMap()
 
         // 1. Try direct lookup from cache (O(1))
-        let targetFileName = slugMap.get(decodedSlug)
+        const targetFileName = slugMap.get(decodedSlug)
         let fullPath: string
 
         if (targetFileName) {
@@ -226,8 +226,7 @@ export function getPostBySlug(slug: string): BlogPost | null {
     }
 }
 
-export function getAllTopics(): Topic[] {
-    const posts = getPosts()
+export function getAllTopics(posts = getPosts()): Topic[] {
     const topicCount: { [key: string]: number } = {}
 
     posts.forEach((post) => {
@@ -271,7 +270,7 @@ export function getPostNavigation(currentSlug: string): PostNavigationInfo {
 
     // Related posts: posts with overlapping topics, excluding currentPost
     const relatedPosts = posts
-        .filter((p) => p.slug !== currentPost.slug)
+        .filter((p) => p !== currentPost && p !== prevPost && p !== nextPost)
         .map((p) => {
             const sharedCount = p.topics.filter((t) => currentPost.topics.includes(t)).length
             return { post: p, sharedCount }

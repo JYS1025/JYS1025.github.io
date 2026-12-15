@@ -9,8 +9,8 @@ function extractText(node: React.ReactNode): string {
     if (typeof node === "string") return node
     if (typeof node === "number") return String(node)
     if (Array.isArray(node)) return node.map(extractText).join("")
-    if (React.isValidElement(node) && node.props && (node.props as any).children) {
-        return extractText((node.props as any).children)
+    if (React.isValidElement<React.PropsWithChildren>(node)) {
+        return extractText(node.props.children)
     }
     return ""
 }
@@ -46,8 +46,8 @@ export function CodeBlock({ children, className, ...props }: React.HTMLAttribute
     const [copied, setCopied] = useState(false)
 
     // Find the code element inside children
-    const codeElement = React.isValidElement(children) ? children : null
-    const codeClassName = (codeElement?.props as any)?.className || className || ""
+    const codeElement = React.isValidElement<{ className?: string }>(children) ? children : null
+    const codeClassName = codeElement?.props.className || className || ""
 
     // Extract language name from className (e.g., "language-python" or "hljs language-ts")
     const langMatch = codeClassName.match(/(?:language-|lang-)(\w+)/)
@@ -59,7 +59,7 @@ export function CodeBlock({ children, className, ...props }: React.HTMLAttribute
     const handleCopy = async () => {
         if (!rawText) return
         try {
-            await navigator.clipboard.writeText(rawText.trim())
+            await navigator.clipboard.writeText(rawText.trimEnd())
             setCopied(true)
             setTimeout(() => setCopied(false), 2000)
         } catch (err) {

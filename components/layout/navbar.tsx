@@ -1,173 +1,189 @@
 "use client"
 
-import * as React from "react"
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
-import { motion, AnimatePresence } from "framer-motion"
 import dynamic from "next/dynamic"
-
-import { cn } from "@/lib/utils"
+import { usePathname } from "next/navigation"
+import { ArrowUpRight, Check, ChevronLeft, Mail, Menu, MessageCircleMore, Search, UserRound, X } from "lucide-react"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { ModeToggle } from "@/components/ui/mode-toggle"
-import { Button } from "@/components/ui/button"
-import { Search } from "lucide-react"
+import { FloatingActions } from "@/components/blog/floating-actions"
+import { email, pages, socials } from "./links"
 
-interface SearchTriggerProps {
-    onClick: () => void
-}
+const SearchDialog = dynamic(() => import("@/components/search-dialog"), { ssr: false })
+type Panel = "menu" | "search" | null
+const Navigation = createContext<(panel: Panel) => void>(() => {})
 
-function SearchTrigger({ onClick }: SearchTriggerProps) {
+function MenuButton({ primary = false }: { primary?: boolean }) {
+    const open = useContext(Navigation)
     return (
-        <Button
-            variant="outline"
-            className={cn(
-                "relative h-9 w-9 p-0 xl:h-10 xl:w-60 xl:justify-start xl:px-3 xl:py-2",
-                "text-muted-foreground"
-            )}
-            onClick={onClick}
-        >
-            <Search className="h-4 w-4 xl:mr-2" />
-            <span className="hidden xl:inline-flex">Search...</span>
-            <kbd className="pointer-events-none absolute right-1.5 top-2 hidden h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 xl:flex">
-                <span className="text-xs">⌘</span>K
-            </kbd>
-        </Button>
+        <button className={primary ? "tool tool-primary" : "tool"} type="button" data-hint="Menu"
+            aria-haspopup="dialog" aria-label="Open menu" onClick={() => open("menu")}>
+            <Menu />
+        </button>
     )
 }
 
-const SearchDialog = dynamic(() => import("@/components/search-dialog"), {
-    ssr: false,
-})
+function SearchButton() {
+    const open = useContext(Navigation)
+    return (
+        <button className="tool" type="button" data-hint="Search · ⌘ K" aria-label="Search"
+            aria-haspopup="dialog" onClick={() => open("search")}>
+            <Search />
+        </button>
+    )
+}
 
-const navItems = [
-    { name: "Home", href: "/" },
-    { name: "About", href: "/about" },
-    { name: "Publications", href: "/publications" },
-    { name: "Projects", href: "/projects" },
-    { name: "Blog", href: "/blog" },
-]
+function EmailButton() {
+    const [copied, setCopied] = useState(false)
+    useEffect(() => {
+        if (!copied) return
+        const timeout = window.setTimeout(() => setCopied(false), 2000)
+        return () => window.clearTimeout(timeout)
+    }, [copied])
 
-export function Navbar() {
-    const [isOpen, setIsOpen] = React.useState(false)
-    const [searchOpen, setSearchOpen] = React.useState(false)
-    const pathname = usePathname()
-
-    const handleScrollToTop = () => {
-        window.scrollTo({ top: 0, behavior: "smooth" })
-        setIsOpen(false)
+    async function copyEmail() {
+        try {
+            await navigator.clipboard.writeText(email)
+            setCopied(true)
+        } catch {
+            window.location.href = `mailto:${email}`
+        }
     }
 
-    React.useEffect(() => {
-        const down = (e: KeyboardEvent) => {
-            if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault()
-                setSearchOpen((open) => !open)
+    return (
+        <button type="button" className="tool mail-copy" onClick={copyEmail} data-hint={copied ? "copied!" : "click to copy"}
+            aria-label={`Copy email address ${email}`}>
+            {copied ? <Check /> : <Mail />}
+            <span className="sr-only" role="status">{copied ? "Email copied" : ""}</span>
+        </button>
+    )
+}
+
+export function ProfileDock({ about, switchPage }: { about: boolean, switchPage: (event: MouseEvent<HTMLAnchorElement>) => void }) {
+    const [open, setOpen] = useState(false)
+    const button = useRef<HTMLButtonElement>(null)
+    const contacts = about || open
+    return (
+        <nav className="profile-dock dock" aria-label={about ? "Contact and home" : "Main"}
+            data-expanded={contacts} onKeyDown={e => {
+                if (e.key === "Escape" && open) {
+                    setOpen(false)
+                    button.current?.focus()
+                }
+            }}>
+            {about ? (
+                <Link className="tool tool-primary back-tool" href="/" aria-label="Back home" onClick={switchPage}><ChevronLeft /></Link>
+            ) : (
+                <>
+                    <Link className="tool" href="/about" aria-label="About" data-hint="About" onClick={switchPage}><UserRound /></Link>
+                    <button type="button" className={`tool contact-toggle${open ? " tool-primary" : ""}`} ref={button}
+                        data-hint={open ? "Close" : "Contact"} aria-label={open ? "Close social links" : "Open social links"} aria-expanded={open}
+                        onClick={() => setOpen(!open)}>{open ? <X /> : <MessageCircleMore />}</button>
+                </>
+            )}
+            <div className="contact-strip dock" inert={!contacts}>
+                <EmailButton />
+                <a className="tool mail-link" href={`mailto:${email}`} aria-label="Send email"><Mail /></a>
+                {socials.map(({ Icon, label, href }) => (
+                    <a key={label} className="tool" href={href} target="_blank" rel="noreferrer"
+                        aria-label={label} data-hint={label}><Icon /></a>
+                ))}
+            </div>
+            {!about && <MenuButton />}
+        </nav>
+    )
+}
+
+function Header({ pathname }: { pathname: string }) {
+    const article = pathname.startsWith("/blog/")
+    const back = article ? "/blog" : "/"
+
+    return (
+        <header className="site-header">
+            <div className="wrap header-inner">
+                <Link href={back} className="tool tool-primary" aria-label={article ? "Back to Blog" : "Home"}>
+                    <ChevronLeft />
+                </Link>
+                <Link href="/" className="wordmark">Yoonseong Jeong</Link>
+                <nav className="header-pages" aria-label="Main">
+                    {pages.slice(1).map(({ href, label }) => (
+                        <Link key={href} href={href}
+                            aria-current={pathname === href || (article && href === "/blog") ? "page" : undefined}>
+                            {label}
+                        </Link>
+                    ))}
+                </nav>
+                <div className="dock header-tools">
+                    {article && <FloatingActions />}
+                    <SearchButton />
+                    <ModeToggle />
+                    <MenuButton />
+                </div>
+            </div>
+        </header>
+    )
+}
+
+export function Navbar({ children }: { children: React.ReactNode }) {
+    const [panel, setPanel] = useState<Panel>(null)
+    const pathname = usePathname()
+    const profile = pathname === "/" || pathname === "/about"
+    const lastPath = useRef(pathname)
+
+    // The profile and archive have different header heights. Start new pages
+    // at the top, while leaving history restoration and anchor links alone.
+    useLayoutEffect(() => {
+        if (lastPath.current !== pathname && !window.location.hash) {
+            window.scrollTo(0, 0)
+        }
+        lastPath.current = pathname
+    }, [pathname])
+
+    useEffect(() => {
+        function restore() { lastPath.current = window.location.pathname }
+        function shortcut(event: KeyboardEvent) {
+            if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
+                if (document.querySelector('[role="dialog"].flight')) return
+                event.preventDefault()
+                setPanel(prev => prev === "search" ? null : "search")
             }
         }
-
-        document.addEventListener("keydown", down)
-        return () => document.removeEventListener("keydown", down)
+        window.addEventListener("popstate", restore)
+        document.addEventListener("keydown", shortcut)
+        return () => {
+            window.removeEventListener("popstate", restore)
+            document.removeEventListener("keydown", shortcut)
+        }
     }, [])
 
     return (
-        <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="container mx-auto flex h-16 max-w-screen-2xl items-center justify-between px-4 md:px-8">
-                <div className="mr-4 hidden md:flex">
-                    <Link href="/" className="mr-6 flex items-center space-x-2" onClick={handleScrollToTop}>
-                        <span className="hidden font-bold sm:inline-block">
-                            JYS Blog
-                        </span>
-                    </Link>
-                    <nav className="flex items-center gap-6 text-sm">
-                        {navItems.map((item) => {
-                            const isActive = pathname === item.href
-                            return (
-                                <Link
-                                    key={item.href}
-                                    href={item.href}
-                                    aria-current={isActive ? "page" : undefined}
-                                    className={cn(
-                                        "relative transition-colors",
-                                        isActive
-                                            ? "text-foreground"
-                                            : "text-foreground/60 hover:text-foreground/80"
-                                    )}
-                                    onClick={handleScrollToTop}
-                                >
-                                    {item.name}
-                                    {isActive && (
-                                        <span
-                                            aria-hidden="true"
-                                            className="absolute -bottom-1.5 left-0 right-0 mx-auto h-1 w-1 rounded-full bg-[hsl(var(--accent-strong))]"
-                                        />
-                                    )}
-                                </Link>
-                            )
-                        })}
+        <Navigation.Provider value={setPanel}>
+            {!profile && <Header pathname={pathname} />}
+            {children}
+            <Dialog open={panel === "menu"} onOpenChange={open => setPanel(open ? "menu" : null)}>
+                <DialogContent aria-describedby={undefined} className="site-dialog menu-dialog">
+                    <DialogTitle className="sr-only">Navigation</DialogTitle>
+                    <nav aria-label="Pages">
+                        {pages.map(({ label, href }) => (
+                            <Link key={href} href={href} onClick={() => setPanel(null)}
+                                aria-current={pathname === href ? "page" : undefined}>
+                                {label} <ArrowUpRight aria-hidden size={20} />
+                            </Link>
+                        ))}
                     </nav>
-                </div>
-
-                {/* Mobile Menu Button */}
-                <div className="flex items-center md:hidden">
-                    <Link href="/" className="mr-6 flex items-center space-x-2" onClick={handleScrollToTop}>
-                        <span className="font-bold">JYS1025</span>
-                    </Link>
-                    <Button
-                        variant="ghost"
-                        className="-mr-2 px-0 text-base hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 md:hidden"
-                        onClick={() => setIsOpen(!isOpen)}
-                    >
-                        {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-                        <span className="sr-only">Toggle Menu</span>
-                    </Button>
-                </div>
-
-                <div className="flex items-center justify-end space-x-2 md:flex-1">
-                    <nav className="flex items-center gap-2">
-                        <SearchTrigger onClick={() => setSearchOpen(true)} />
-                        <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
+                    <div className="dock">
+                        <SearchButton />
                         <ModeToggle />
-                    </nav>
-                </div>
-            </div>
-
-            {/* Mobile Menu */}
-            <AnimatePresence>
-                {isOpen && (
-                    <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="border-b bg-background md:hidden"
-                    >
-                        <div className="container grid gap-4 p-4">
-                            {navItems.map((item) => {
-                                const isActive = pathname === item.href
-                                return (
-                                    <Link
-                                        key={item.href}
-                                        href={item.href}
-                                        aria-current={isActive ? "page" : undefined}
-                                        className={cn(
-                                            "flex items-center gap-2 text-sm font-medium transition-colors hover:text-primary",
-                                            isActive ? "text-foreground" : "text-foreground/60"
-                                        )}
-                                        onClick={handleScrollToTop}
-                                    >
-                                        {isActive && (
-                                            <span
-                                                aria-hidden="true"
-                                                className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent-strong))]"
-                                            />
-                                        )}
-                                        {item.name}
-                                    </Link>
-                                )
-                            })}
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-        </header>
+                        <EmailButton />
+                        {socials.map(({ href, Icon, label }) => (
+                            <a className="tool" href={href} key={href} data-hint={label} aria-label={label}
+                                target="_blank" rel="noreferrer"><Icon /></a>
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
+            {panel === "search" && <SearchDialog open onOpenChange={open => setPanel(open ? "search" : null)} />}
+        </Navigation.Provider>
     )
 }

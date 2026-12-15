@@ -38,10 +38,10 @@ export function ReadingProgressBar() {
     return (
         <div
             aria-hidden="true"
-            className="fixed top-0 left-0 right-0 z-50 h-[3px] bg-transparent pointer-events-none"
+            className="fixed top-0 left-0 right-0 z-40 h-[2px] pointer-events-none"
         >
             <div
-                className="h-full bg-gradient-to-r from-[hsl(var(--accent-strong))]/70 to-[hsl(var(--accent-strong))] transition-all duration-150 ease-out shadow-[0_0_8px_hsl(var(--accent-strong))]"
+                className="h-full bg-foreground transition-[width] duration-150 ease-out"
                 style={{ width: `${progress}%` }}
             />
         </div>

@@ -7,7 +7,15 @@ export interface Project {
     demo?: string
 }
 
-// TODO: Replace with your actual GitHub username
+interface GithubRepo {
+    name: string
+    description: string | null
+    topics?: string[]
+    language: string | null
+    html_url: string
+    homepage: string | null
+}
+
 const GITHUB_USERNAME = "JYS1025"
 
 /**
@@ -64,19 +72,19 @@ export async function getGithubRepos(): Promise<Project[]> {
             throw new Error("Failed to fetch repositories")
         }
 
-        const repos = await response.json()
+        const repos: GithubRepo[] = await response.json()
 
-        return repos.map((repo: any) => {
+        return repos.map((repo) => {
             const nameLower = repo.name.toLowerCase()
             const descLower = (repo.description || "").toLowerCase()
 
             return {
                 title: repo.name,
-                description: repo.description || "No description available.",
+                description: repo.description || "",
                 tags:
                     repo.topics && repo.topics.length > 0
                         ? repo.topics
-                        : [repo.language].filter(Boolean),
+                        : repo.language ? [repo.language] : [],
                 github: repo.html_url,
                 category: categorize(nameLower, descLower),
                 demo: DEMO_OVERRIDES[repo.name] || repo.homepage || undefined,

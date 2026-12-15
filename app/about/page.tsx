@@ -1,209 +1,198 @@
-import { Metadata } from "next"
+import type { Metadata } from "next"
 import Image from "next/image"
-import { Badge } from "@/components/ui/badge"
+import Link from "next/link"
+import { ArrowUpRight, Braces, Database, Layers, Plus } from "lucide-react"
+import { Hero } from "@/components/sections/hero"
+import { email } from "@/components/layout/links"
+import { ModeToggle } from "@/components/ui/mode-toggle"
+import { Diffusion, Geometry, Laurel, NeuralDynamics } from "./figures"
 
 export const metadata: Metadata = {
     title: "About",
-    description: "About me and my research interests.",
+    description: "Research interests and experience of Yoonseong Jeong at KAIST.",
 }
+
+const labs = [
+    {
+        name: "Algorithmic General Intelligence Laboratory (AGI-LAB)",
+        short: "AGI-LAB",
+        dates: "Jun 2026 – Present",
+        current: true,
+        advisor: "Jinwoo Shin",
+        topic: "Coding agent for GUI manipulation",
+        summary: "I study how agents can write code to interact with buttons, menus and other controls in graphical user interfaces.",
+    },
+    {
+        name: "Big Data Analytics and Learning Lab (BigDyL)",
+        short: "BigDyL Lab",
+        dates: "Aug 2025 – May 2026",
+        advisor: "Noseong Park",
+        topic: "Faster sampling for diffusion language models",
+        summary: "I designed higher-order geometric and extrapolation algorithms for discrete diffusion language models, including Geodesic Momentum Sampling.",
+    },
+    {
+        name: "Brain × Machine Intelligence Lab (BMI)",
+        short: "BMI Lab",
+        dates: "Jun – Aug 2025",
+        advisor: "Sang Wan Lee",
+        topic: "Decoding cognitive states via Deep Neural Experimenter",
+        summary: "I visualized attention maps to study cognitive decoding and how cognitive states change during one-shot and incremental learning.",
+    },
+]
+
+const interests = [
+    {
+        title: "Generative models",
+        description: "Discrete diffusion language models and score-based generative models.",
+        href: "/blog?topic=Artificial%20Intelligence",
+        Figure: Diffusion,
+    },
+    {
+        title: "Neuroscience & AGI",
+        description: "Neural dynamics and their connection to artificial general intelligence.",
+        href: "/blog?topic=Neuroscience",
+        Figure: NeuralDynamics,
+    },
+    {
+        title: "Mathematical foundations",
+        description: "Information geometry, sampling theory and DPM‑Solver.",
+        href: "/blog/geodesic-momentum-sampling",
+        Figure: Geometry,
+    },
+]
+
+const honors = [
+    { year: "2026", term: "Spring" },
+    { year: "2025", term: "Fall" },
+    { year: "2025", term: "Spring" },
+]
+
+const books = [
+    "The Sorrows of Young Werther",
+    "The Stranger",
+    "Siddhartha",
+    "The Judgment",
+    "Status Anxiety",
+]
 
 export default function AboutPage() {
     return (
-        <div className="container mx-auto px-6 md:px-8 py-12 md:py-24 lg:py-32">
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_2fr] gap-12 lg:gap-24 items-start">
-                
-                {/* Left Sticky Column */}
-                <div className="flex flex-col lg:sticky lg:top-24 space-y-6">
-                    <div className="relative w-full max-w-sm mx-auto lg:max-w-full lg:mx-0">
-                        <Image
-                            src="/hero-image.webp"
-                            alt="Profile Image"
-                            width={500}
-                            height={500}
-                            className="h-auto w-full grayscale hide-on-dark rounded-xl shadow-sm"
-                            priority
-                        />
-                        <Image
-                            src="/hero-image-dark.webp"
-                            alt="Profile Image (Dark Mode)"
-                            width={500}
-                            height={500}
-                            className="h-auto w-full grayscale show-on-dark rounded-xl shadow-sm"
-                            priority
-                        />
-                    </div>
-                    <div className="space-y-2 text-center lg:text-left">
-                        <h2 className="text-subsection-h2">Yoonseong Jeong</h2>
-                        <p className="text-muted-foreground">Senior Undergraduate Student<br/>KAIST, School of Computing</p>
-                    </div>
-                </div>
-
-                {/* Right Main Content Column */}
-                <div className="space-y-12 max-w-3xl">
-                    <div className="space-y-4">
-                        <h1 className="text-page-h1 hidden lg:block">About Me</h1>
-                        <p className="text-page-lead">
-                            My goal is to understand the essence of intelligence through mathematical and biological lenses.
-                        </p>
-                    </div>
-
-                    <div className="space-y-8">
-                        <section className="space-y-4">
-                            <h2 className="text-subsection-h2 border-b pb-2">Research Interests</h2>
-                            <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
-                                <li>
-                                    <strong className="text-foreground">Generative Models</strong>: Discrete Diffusion Language Models (DLMs), Score-based Generative Models.
-                                </li>
-                                <li>
-                                    <strong className="text-foreground">Neuroscience & AGI</strong>: Bridging Brain Science (Neural Dynamics) and Artificial General Intelligence.
-                                </li>
-                                <li>
-                                    <strong className="text-foreground">Mathematical Foundations</strong>: Information Geometry, Sampling Theory (DPM-Solver).
-                                </li>
-                            </ul>
-                        </section>
-
-                        <section className="space-y-4">
-                            <h2 className="text-subsection-h2 border-b pb-2">Honors & Awards</h2>
-                            <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
-                                <li>
-                                    <strong className="text-foreground">KAIST Dean&apos;s List Honors</strong> (2025 Spring &amp; Fall, 2026 Spring)
-                                </li>
-                            </ul>
-                        </section>
-
-                        <section className="space-y-4">
-                            <h2 className="text-subsection-h2 border-b pb-2">Selected Publications</h2>
-                            <div className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/20 p-6 flex items-center gap-3 text-muted-foreground">
-                                <span className="relative flex h-2.5 w-2.5">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[hsl(var(--accent-strong))] opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[hsl(var(--accent-strong))]"></span>
-                                </span>
-                                <span>Coming soon — recent publications will be added here.</span>
-                            </div>
-                        </section>
-
-                        <section className="space-y-6">
-                            <h2 className="text-subsection-h2 border-b pb-2">Research Experience</h2>
-
-                            <div className="relative border-l-2 border-border/70 ml-2 md:ml-3 pl-6 md:pl-8 space-y-6">
-                                {/* ALIN Lab */}
-                                <div className="relative group">
-                                    <div className="absolute -left-[31px] md:-left-[39px] top-2 h-3.5 w-3.5 rounded-full border-2 border-background bg-[hsl(var(--accent-strong))] shadow-sm transition-transform group-hover:scale-125" />
-                                    <div className="rounded-xl border border-border/70 bg-card/40 p-5 backdrop-blur-sm transition-all duration-200 hover:border-[hsl(var(--accent-strong))]/50 hover:bg-card/70 hover:shadow-sm space-y-3">
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                            <h3 className="font-display text-lg font-semibold text-foreground tracking-tight group-hover:text-[hsl(var(--accent-strong))] transition-colors">
-                                                Algorithmic Intelligence Lab (ALIN Lab)
-                                            </h3>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-medium text-muted-foreground bg-secondary/80 px-2.5 py-0.5 rounded-md">
-                                                    2026.06 – Present
-                                                </span>
-                                                <Badge variant="outline" className="w-fit text-xs font-normal border-[hsl(var(--accent-strong))]/30 text-[hsl(var(--accent-strong))]">
-                                                    KAIST
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                        <p className="text-sm text-muted-foreground">
-                                            Advisor: <span className="text-foreground font-medium">Prof. Jinwoo Shin</span>
-                                        </p>
-                                        <div className="space-y-1.5 text-sm text-muted-foreground border-t border-border/40 pt-3">
-                                            <p>
-                                                <strong className="text-foreground font-medium">Topic:</strong> On policy self-distillation for GUI Agent
-                                            </p>
-                                            <p className="text-muted-foreground/90">
-                                                <strong className="text-foreground font-medium">Details:</strong> Investigating policy distillation and autonomous decision representations for interactive GUI agents.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* BigDyL Lab */}
-                                <div className="relative group">
-                                    <div className="absolute -left-[31px] md:-left-[39px] top-2 h-3.5 w-3.5 rounded-full border-2 border-background bg-[hsl(var(--accent-strong))] shadow-sm transition-transform group-hover:scale-125" />
-                                    <div className="rounded-xl border border-border/70 bg-card/40 p-5 backdrop-blur-sm transition-all duration-200 hover:border-[hsl(var(--accent-strong))]/50 hover:bg-card/70 hover:shadow-sm space-y-3">
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                            <h3 className="font-display text-lg font-semibold text-foreground tracking-tight group-hover:text-[hsl(var(--accent-strong))] transition-colors">
-                                                Big Data Analytics and Learning Lab (BigDyL Lab)
-                                            </h3>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-medium text-muted-foreground bg-secondary/80 px-2.5 py-0.5 rounded-md">
-                                                    2025.08 – 2026.05
-                                                </span>
-                                                <Badge variant="outline" className="w-fit text-xs font-normal border-[hsl(var(--accent-strong))]/30 text-[hsl(var(--accent-strong))]">
-                                                    KAIST
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                        <p className="text-sm text-muted-foreground">
-                                            Advisor: <span className="text-foreground font-medium">Prof. Noseong Park</span>
-                                        </p>
-                                        <div className="space-y-1.5 text-sm text-muted-foreground border-t border-border/40 pt-3">
-                                            <p>
-                                                <strong className="text-foreground font-medium">Topic:</strong> Sampler Acceleration for Diffusion Language Models (DLMs)
-                                            </p>
-                                            <p className="text-muted-foreground/90">
-                                                <strong className="text-foreground font-medium">Details:</strong> Designing high-order geometric and extrapolation sampling algorithms (e.g. Geodesic Momentum Sampling) for discrete diffusion language models.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* BMI Lab */}
-                                <div className="relative group">
-                                    <div className="absolute -left-[31px] md:-left-[39px] top-2 h-3.5 w-3.5 rounded-full border-2 border-background bg-[hsl(var(--accent-strong))] shadow-sm transition-transform group-hover:scale-125" />
-                                    <div className="rounded-xl border border-border/70 bg-card/40 p-5 backdrop-blur-sm transition-all duration-200 hover:border-[hsl(var(--accent-strong))]/50 hover:bg-card/70 hover:shadow-sm space-y-3">
-                                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                            <h3 className="font-display text-lg font-semibold text-foreground tracking-tight group-hover:text-[hsl(var(--accent-strong))] transition-colors">
-                                                Brain x Machine Intelligence Lab (BMI Lab)
-                                            </h3>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-xs font-medium text-muted-foreground bg-secondary/80 px-2.5 py-0.5 rounded-md">
-                                                    2025.06 – 2025.08
-                                                </span>
-                                                <Badge variant="outline" className="w-fit text-xs font-normal border-[hsl(var(--accent-strong))]/30 text-[hsl(var(--accent-strong))]">
-                                                    KAIST
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                        <p className="text-sm text-muted-foreground">
-                                            Advisor: <span className="text-foreground font-medium">Prof. Sang Wan Lee</span>
-                                        </p>
-                                        <div className="space-y-1.5 text-sm text-muted-foreground border-t border-border/40 pt-3">
-                                            <p>
-                                                <strong className="text-foreground font-medium">Topic:</strong> Decoding Cognitive States via Deep Neural Experimenter
-                                            </p>
-                                            <p className="text-muted-foreground/90">
-                                                <strong className="text-foreground font-medium">Details:</strong> Visualized attention maps to analyze subject&rsquo;s cognitive decoding process. Studied the dynamics of cognitive states under One-shot and Incremental learning conditions.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                        <section className="space-y-4">
-                            <h2 className="text-subsection-h2 border-b pb-2">Tech Stack</h2>
-                            <div className="flex flex-wrap gap-2">
-                                {["Python", "C++", "Rust", "Scala", "PyTorch", "HuggingFace", "SQL", "LaTeX"].map((tech) => (
-                                    <span key={tech} className="px-3 py-1 bg-secondary text-secondary-foreground rounded-full text-sm font-medium">
-                                        {tech}
-                                    </span>
-                                ))}
-                            </div>
-                        </section>
-
-                        <section className="space-y-4">
-                            <h2 className="text-subsection-h2 border-b pb-2">Personal Preferences</h2>
-                            <p className="text-muted-foreground">I find inspiration in classical literature and philosophical discourse.</p>
-                            <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
-                                <li><strong className="text-foreground">Philosophy</strong>: Kant (<em>Critique of Pure Reason</em>), Nietzsche, Camus, Foucault.</li>
-                                <li><strong className="text-foreground">Literature</strong>: <em>The Sorrows of Young Werther</em>, <em>The Stranger</em>, <em>Siddhartha</em>, <em>The Judgment</em>, <em>Status Anxiety</em>.</li>
-                            </ul>
-                        </section>
-                    </div>
-                </div>
+        <Hero about>
+            <div className="profile-intro">
+                <p>
+                    <strong>I’m a senior at KAIST’s School of Computing</strong>, studying intelligence through
+                    the lenses of mathematics and biology.
+                </p>
+                <p>
+                    My work spans <Link href="/blog?topic=Artificial%20Intelligence">generative models</Link>,
+                    {" "}<Link href="/blog?topic=Neuroscience">neural dynamics</Link> and
+                    {" "}<Link href="/blog/geodesic-momentum-sampling">sampling theory</Link>.
+                    I’m working on a coding agent for GUI manipulation at <a href="https://alinlab.kaist.ac.kr/">AGI-LAB</a>.
+                </p>
             </div>
-        </div>
+
+            <section className="profile-section" id="research-experience">
+                <h2>Research experience at KAIST</h2>
+                <ol className="lab-timeline">
+                    {labs.map(lab => (
+                        <li key={lab.name} aria-current={lab.current ? "step" : undefined}>
+                            <details className="lab">
+                                <summary>
+                                    <span className="lab-heading">
+                                        <strong>{lab.short}</strong>
+                                        <small>{lab.dates}</small>
+                                    </span>
+                                    <span className="lab-topic">{lab.topic}</span>
+                                    <span className="lab-toggle" aria-hidden><Plus /></span>
+                                </summary>
+                                <div className="lab-detail">
+                                    <p><strong>{lab.name}</strong></p>
+                                    <p>{lab.summary}</p>
+                                    <p>Advisor · Prof. {lab.advisor}</p>
+                                </div>
+                            </details>
+                        </li>
+                    ))}
+                </ol>
+            </section>
+
+            <section className="profile-section">
+                <h2>Research interests</h2>
+                <ul className="interest-list">
+                    {interests.map(({ title, description, href, Figure }) => (
+                        <li key={title}>
+                            <Link href={href}>
+                                <Figure />
+                                <span>
+                                    <strong>{title} <ArrowUpRight aria-hidden /></strong>
+                                    <span>{description}</span>
+                                </span>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section className="profile-section" id="honors">
+                <h2>Honors &amp; awards</h2>
+                <ul className="honor-list">
+                    {honors.map(({ year, term }) => (
+                        <li key={year + term}>
+                            <time dateTime={year}><Laurel />{year}</time>
+                            <strong>KAIST Dean’s List</strong>
+                            <span>{term}</span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section className="profile-section">
+                <h2>Tools</h2>
+                <ul className="research-tools">
+                    <li><Braces aria-hidden />Python, C++, Rust, Scala</li>
+                    <li><Layers aria-hidden />PyTorch, Hugging Face</li>
+                    <li><Database aria-hidden />SQL, LaTeX</li>
+                </ul>
+            </section>
+
+            <section className="profile-section">
+                <h2>Beyond research</h2>
+                <p>
+                    I take photographs and read <Link href="/blog?topic=Philosophy">philosophy</Link> and
+                    {" "}<Link href="/blog?topic=Book%20Review">literature</Link>. I return to Kant’s
+                    <em> Critique of Pure Reason</em> and the work of Nietzsche, Camus and Foucault.
+                </p>
+                <figure className="bookshelf">
+                    <figcaption>Favorite books</figcaption>
+                    <ul>
+                        {books.map(title => (
+                            <li key={title}>
+                                {title === "The Stranger"
+                                    ? <Link href="/blog/stranger-albert-camus">{title} <ArrowUpRight aria-label="Read my review" /></Link>
+                                    : <span>{title}</span>}
+                            </li>
+                        ))}
+                    </ul>
+                </figure>
+            </section>
+
+            <section className="profile-section portrait-note">
+                <div className="portrait">
+                    <Image src="/hero-image.webp" alt="Yoonseong Jeong" className="hide-on-dark" width={100} height={128} />
+                    <Image src="/hero-image-dark.webp" alt="Yoonseong Jeong" className="show-on-dark" width={100} height={128} />
+                </div>
+                <div>
+                    <h2>Get in touch</h2>
+                    <a href={`mailto:${email}`}>{email}</a>
+                    <p><Link href="/projects">Projects</Link> · <Link href="/publications">Publications</Link></p>
+                </div>
+            </section>
+            <div className="profile-section profile-links">
+                <Link href="/blog">Blog</Link>
+                <a href="/rss.xml">RSS</a>
+                <Link href="/">Home</Link>
+                <ModeToggle />
+            </div>
+        </Hero>
     )
 }

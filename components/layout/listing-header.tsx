@@ -1,19 +1,39 @@
+import { CollectionArt, type Collection } from "@/components/sections/collection-art"
+
 interface ListingHeaderProps {
-    title: string
+    title: Collection
     description: string
-    className?: string
+    children?: React.ReactNode
 }
 
-/**
- * Shared page-level header used by listing pages (Blog, Projects).
- * Renders once; the parent toggles visibility per breakpoint so the
- * desktop sidebar and the mobile header no longer inline duplicate copy.
- */
-export function ListingHeader({ title, description, className }: ListingHeaderProps) {
+export function ListingHeader({ title, description, children }: ListingHeaderProps) {
     return (
-        <div className={className ?? "space-y-4"}>
-            <h1 className="text-page-h1">{title}</h1>
-            <p className="text-page-lead">{description}</p>
+        <header className="listing-heading">
+            <div className="listing-title">
+                <h1>{title}</h1>
+                <CollectionArt title={title} />
+            </div>
+            <p>{description}</p>
+            {children}
+        </header>
+    )
+}
+
+interface FilterProps {
+    label: string
+    options: { name: string, count: number }[]
+    value: string
+    onChange: (name: string) => void
+}
+
+export function Filters({ label, options, value, onChange }: FilterProps) {
+    return (
+        <div className="filters" role="group" aria-label={label}>
+            {options.map(({ name, count }) => (
+                <button key={name} type="button" aria-pressed={name === value} onClick={() => onChange(name)}>
+                    {name} <span>({count})</span>
+                </button>
+            ))}
         </div>
     )
 }

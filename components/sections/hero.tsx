@@ -1,83 +1,105 @@
 "use client"
 
-
 import Link from "next/link"
-import { motion } from "framer-motion"
-import { ArrowRight, Download } from "lucide-react"
-import dynamic from "next/dynamic"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState, type MouseEvent } from "react"
+import { ProfileDock } from "@/components/layout/navbar"
+import { Globe } from "@/components/sections/globe"
 
-const GameOfLife = dynamic(() => import("@/components/ui/game-of-life").then((mod) => mod.GameOfLife), { ssr: false })
-
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-
-interface HeroProps {
-    align?: "center" | "left"
+// Ease discrete desktop wheel steps without replacing touch, keyboard, or history scrolling.
+function smoothWheel(page: HTMLElement) {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference) and (pointer: fine)")
+    let frame = 0
+    let target = 0
+    let current = 0
+    let last = 0
+    function stop() {
+        cancelAnimationFrame(frame)
+        frame = 0
+    }
+    function animate(now: number) {
+        if (!motion.matches || Math.abs(current - window.scrollY) > 2) return stop()
+        // The frame timestamp can predate the input that requested it.
+        const progress = 1 - Math.exp(-Math.max(1, Math.min(64, now - last)) / 138)
+        last = now
+        current += (target - current) * progress
+        if (Math.abs(current - target) < .7) current = target
+        window.scrollTo({ top: current, behavior: "instant" })
+        frame = current === target ? 0 : requestAnimationFrame(animate)
+    }
+    function wheel(e: WheelEvent) {
+        if (!motion.matches || e.ctrlKey || e.shiftKey || e.metaKey || !e.cancelable || !e.deltaY ||
+            Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+        if (!frame && e.deltaMode === 0 && Math.abs(e.deltaY) < 40) return
+        e.preventDefault()
+        if (!frame) current = target = window.scrollY
+        const delta = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? innerHeight : 1)
+        if ((target - current) * delta < 0) target = current
+        target = Math.min(document.documentElement.scrollHeight - innerHeight, Math.max(0, target + delta))
+        if (!frame) {
+            last = performance.now() - 16
+            animate(last + 16)
+        }
+    }
+    page.addEventListener("wheel", wheel, { passive: false })
+    window.addEventListener("keydown", stop)
+    window.addEventListener("pointerdown", stop)
+    return () => {
+        stop()
+        page.removeEventListener("wheel", wheel)
+        window.removeEventListener("keydown", stop)
+        window.removeEventListener("pointerdown", stop)
+    }
 }
 
-export function Hero({ align = "center" }: HeroProps) {
-    return (
-        <section
-            className={cn(
-                "container mx-auto flex flex-col justify-center space-y-8",
-                align === "center"
-                    ? "py-12 md:py-24 lg:py-32 items-center text-center min-h-[calc(100vh-4rem)]"
-                    : "py-0 items-start text-left"
-            )}
-        >
-            {align === "left" && (
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.8 }}
-                    className="w-full mb-8 h-[300px] sm:h-[350px] lg:h-[420px]"
-                >
-                    <GameOfLife />
-                </motion.div>
-            )}
+export function Hero({ about = false, children }: { about?: boolean, children: React.ReactNode }) {
+    const page = useRef<HTMLDivElement>(null)
+    const router = useRouter()
+    const [leaving, setLeaving] = useState(false)
+    const timer = useRef<number | undefined>(undefined)
+    const path = about ? "/" : "/about"
 
-            <div className="space-y-4">
-                <motion.h1
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: align === "left" ? 0.2 : 0 }}
-                    className="font-display text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl lg:text-5xl"
-                >
-                    Hi, I&rsquo;m Yoonseong Jeong
-                </motion.h1>
-                <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, delay: align === "left" ? 0.4 : 0.2 }}
-                    className={cn(
-                        "max-w-[700px] text-muted-foreground md:text-xl",
-                        align === "center" && "mx-auto"
-                    )}
-                >
-                    <span className="font-bold block mb-2">Senior Undergraduate Student @ KAIST, School of Computing</span>
-                    Exploring the mathematical foundations of Generative AI & General Intelligence
-                </motion.p>
+    useEffect(() => () => window.clearTimeout(timer.current), [])
+    useEffect(() => {
+        if (about && page.current) return smoothWheel(page.current)
+    }, [about])
+
+    // Keep the name still while the two layouts exchange their controls and artwork.
+    function switchPage(event: MouseEvent<HTMLAnchorElement>) {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        event.preventDefault()
+        if (leaving) return
+        setLeaving(true)
+        router.prefetch(path)
+        timer.current = window.setTimeout(() => {
+            router.push(path)
+            timer.current = window.setTimeout(() => setLeaving(false), 1000)
+        }, 315)
+    }
+
+    const header = (
+        <header className="profile-header">
+            <div className="identity">
+                <div className="identity-name">
+                    <h1><Link href={path} onClick={switchPage}>Yoonseong Jeong</Link></h1>
+                    <p>Undergraduate at KAIST</p>
+                </div>
+                <ProfileDock about={about} switchPage={switchPage} />
             </div>
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: align === "left" ? 0.6 : 0.4 }}
-                className={cn(
-                    "flex flex-col w-full space-y-4 sm:w-auto sm:flex-row sm:space-x-4 sm:space-y-0",
-                    align === "center" ? "items-center justify-center" : "items-start"
-                )}
-            >
-                <Button asChild variant="secondary" size="lg" className="h-12 w-full sm:w-auto px-8 text-base">
-                    <Link href="/projects">
-                        View Projects <ArrowRight className="ml-2 h-4 w-4" />
-                    </Link>
-                </Button>
-                <Button asChild variant="outline" size="lg" className="h-12 w-full sm:w-auto px-8 text-base backdrop-blur-sm bg-background/50 hover:bg-background/80">
-                    <Link href="/resume.pdf" target="_blank">
-                        Download Resume <Download className="ml-2 h-4 w-4" />
-                    </Link>
-                </Button>
-            </motion.div>
-        </section>
+        </header>
+    )
+    return (
+        <div ref={page} className={`profile-page ${about ? "about-page" : "home-page"}`} data-leaving={leaving || undefined}>
+            {about ? (
+                <>
+                    <div className="profile-column">
+                        {header}
+                        <div className="profile-copy">{children}</div>
+                    </div>
+                    <Globe />
+                </>
+            ) : <>{header}{children}</>}
+        </div>
     )
 }

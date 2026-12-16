@@ -6,6 +6,8 @@ import { Hero } from "@/components/sections/hero"
 import { email } from "@/components/layout/links"
 import { ModeToggle } from "@/components/ui/mode-toggle"
 import { Diffusion, Geometry, Laurel, NeuralDynamics } from "./figures"
+import { Playground } from "./playground"
+import "./playground.css"
 
 export const metadata: Metadata = {
     title: "About",
@@ -78,6 +80,15 @@ const books = [
 export default function AboutPage() {
     return (
         <Hero about>
+            <Playground />
+            <ProfileCopy />
+        </Hero>
+    )
+}
+
+function ProfileCopy() {
+    return (
+        <div className="profile-copy">
             <div className="profile-intro">
                 <p>
                     <strong>I’m a senior at KAIST’s School of Computing</strong>, studying intelligence through
@@ -192,6 +203,13 @@ export default function AboutPage() {
                 <Link href="/">Home</Link>
                 <ModeToggle />
             </div>
-        </Hero>
+            <p className="model-credit">
+                <a href="https://sketchfab.com/3d-models/bb-8-rolling-robot-9ee6fcde4f014ac6b8e11227e55ce499">
+                    BB-8 by paukoff
+                </a>
+                {" · "}<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+                {" · Adapted for the web"}
+            </p>
+        </div>
     )
 }

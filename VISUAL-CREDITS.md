@@ -1,8 +1,10 @@
 # Visual credits
 
-The globe uses [Natural Earth shaded relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) and [land polygons](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/) at 1:50m. Both datasets are [public domain](https://www.naturalearthdata.com/about/terms-of-use/).
+The About page features [BB-8 rolling robot](https://sketchfab.com/3d-models/bb-8-rolling-robot-9ee6fcde4f014ac6b8e11227e55ce499) by [paukoff](https://sketchfab.com/paukoff), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The supplied [original GLB](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-075/9ee6fcde4f014ac6b8e11227e55ce499.glb) was adapted into `public/bb-8.glb`. The web version keeps the original texture, combines the meshes into a body and a dome with a shared pivot, and removes the background, floor, dust, shadow and recorded animation. The page supplies its own lighting, contact shadow, rolling motion and pointer tracking. The static illustration in `public/bb-8.svg` is the fallback when WebGL is unavailable.
 
-The home previews and flight gallery use landscape photographs from [Unsplash](https://unsplash.com/license). These are illustrative images. Each link leads to the original image and photographer.
+The archived globe texture, `public/land.png`, uses [Natural Earth shaded relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) and [land polygons](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/) at 1:50m. Both datasets are [public domain](https://www.naturalearthdata.com/about/terms-of-use/).
+
+The home previews and the optional rolling camera prototype use landscape photographs from [Unsplash](https://unsplash.com/license). These are illustrative images. Each link leads to the original image and photographer.
 
 - `ridge.webp` · [Rolling hills bathed in warm sunset light](https://unsplash.com/photos/rolling-hills-bathed-in-warm-sunset-light-i0nK0UTw1kE)
 - `fields.webp` · [Rolling hills with trees and fields at sunset by T](https://unsplash.com/photos/rolling-hills-with-trees-and-fields-at-sunset-t-trAwWFkBY)

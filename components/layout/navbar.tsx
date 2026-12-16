@@ -144,7 +144,7 @@ export function Navbar({ children }: { children: React.ReactNode }) {
         function restore() { lastPath.current = window.location.pathname }
         function shortcut(event: KeyboardEvent) {
             if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
-                if (document.querySelector('[role="dialog"].flight')) return
+                if (document.querySelector('[role="dialog"].playground')) return
                 event.preventDefault()
                 setPanel(prev => prev === "search" ? null : "search")
             }

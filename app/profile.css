@@ -10,12 +10,10 @@
   --sep: clamp(5px, .8 * var(--unit), 10px);
   --quiet: #9f9f9f;
   --ease: cubic-bezier(.16,1,.3,1);
-  --earth: calc(21.3333 * var(--unit));
   --gap-y: calc(10 * var(--unit));
-  --label: rgba(10,10,10,.33);
   letter-spacing: 0;
 }
-.dark .profile-page { --quiet: #999; --label: #999; }
+.dark .profile-page { --quiet: #999; }
 .about-page {
   display: grid;
   grid-template-columns: minmax(0, 57.1fr) minmax(0, 42.9fr);
@@ -33,7 +31,7 @@
 .identity p, .showcase-title p { color: var(--quiet); margin-top: calc(.3 * var(--unit)); }
 .identity-name a { color: inherit; }
 .identity-name p { white-space: nowrap; }
-.identity-name { transition: opacity .32s, transform .65s var(--ease); }
+.identity-name { width: max-content; }
 .profile-dock.dock, .showcase-title .dock {
   margin-top: calc(5.45 * var(--unit));
   gap: var(--sep);
@@ -44,7 +42,7 @@
     scale .3s cubic-bezier(.075,.82,.165,1), color .26s;
 }
 .profile-dock .tool svg, .showcase-title button.tool svg { width: 35%; height: 35%; stroke-width: 1.85; }
-.profile-dock .contact-toggle svg, .profile-dock .back-tool svg { animation: spin-in .54s var(--ease); }
+.profile-dock .contact-toggle svg { animation: spin-in .44s var(--ease); }
 .profile-dock .contact-strip { gap: var(--sep); perspective: 370px; }
 .profile-dock .mail-link { display: none; }
 .contact-strip .tool {
@@ -59,17 +57,20 @@
   width: 0;
   pointer-events: none;
 }
-.profile-dock[data-expanded=false] .contact-strip .tool, [data-leaving] .contact-strip .tool {
+.profile-dock[data-expanded=false] .contact-strip .tool {
   transform: translateX(-20%) rotateY(95deg) scale(.78); opacity: 0;
 }
 .profile-dock[data-expanded=true] .contact-strip { width: calc(4 * var(--tool) + 3 * var(--sep)); }
 .profile-dock .contact-strip { transition: width .45s var(--ease), margin .45s var(--ease); }
-.about-page:not([data-leaving]) .contact-strip .tool { animation-name: deal; animation-duration: .55s; animation-timing-function: var(--ease); animation-fill-mode: backwards; }
+.about-page .contact-strip .tool {
+  animation-name: control-in;
+  animation-duration: .46s;
+  animation-timing-function: var(--ease);
+  animation-fill-mode: backwards;
+}
 .profile-dock .tool::after { font-size: max(11px, 1.2 * var(--unit)); color: var(--ink); top: calc(100% + 6px); }
 .profile-dock .tool:focus-visible::after { opacity: 1; transform: translate(-50%,0); }
-.back-tool { animation: back-in .45s var(--ease) backwards; }
-[data-leaving] .back-tool { transform: translateX(calc(var(--tool) + var(--sep))) rotate(80deg); transition: transform .32s, opacity .32s; opacity: .2; }
-[data-leaving] .identity .profile-dock { opacity: 0; }
+.back-tool svg { animation: control-in .38s var(--ease); }
 @media (hover:hover) {
   .profile-dock .tool:hover { transform: none; scale: 1.065; }
   .profile-dock .tool:not(.tool-primary):hover { color: var(--ink); background: var(--paper); }
@@ -77,11 +78,11 @@
 .profile-dock .tool:active { scale: .94; transform: none; }
 
 .profile-copy {
+  grid-column: 1;
   color: var(--quiet);
   font-size: var(--copy);
   line-height: 1.24;
   font-weight: 500;
-  transition: opacity .3s, translate .3s;
 }
 .profile-copy :is(a,strong,summary) { color: var(--ink); font-weight: inherit; }
 .profile-copy a, .card-reading a { background: linear-gradient(currentColor,currentColor) no-repeat 0 100% / 0% 1px; transition: background-size .42s var(--ease),color .3s; }
@@ -98,8 +99,6 @@
 .profile-intro p + p { animation-delay: .17s; }
 .profile-section { margin-top: var(--gap-y); animation-delay: .25s; }
 .profile-section[id] { scroll-margin-top: clamp(44px, 11svh, 140px); }
-.profile-page[data-leaving] .profile-copy { opacity: 0; translate: 0 16px; }
-.profile-page[data-leaving] .globe-slot { opacity: 0; scale: .88; }
 .recent-list { display: grid; gap: .8em; }
 .recent-list a { display: flex; gap: 1em; justify-content: space-between; align-items: baseline; }
 .recent-list time { flex-shrink: 0; color: var(--secondary-ink); font-variant-numeric: tabular-nums; }
@@ -213,39 +212,32 @@ html:has(.profile-page)::-webkit-scrollbar { display: none; }
   height: 6svh; background: linear-gradient(transparent, var(--bg));
   pointer-events: none;
 }
-.globe-slot {
-  position: sticky;
-  top: calc(50svh - var(--earth) / 2);
-  margin-top: calc(50svh - var(--earth) / 2);
-  justify-self: end;
-  margin-right: calc(11.65 * var(--unit) - var(--earth) / 2);
-  transition: opacity .28s, scale .32s;
-}
-.earth {
-  display: block; position: relative; width: var(--earth); height: var(--earth);
-  border-radius: 50%;
-  animation: earth-in .8s var(--ease) .09s backwards;
-}
-.earth::before { content: ""; position: absolute; inset: -43%; border-radius: 50%; }
-.earth canvas {
-  position: absolute; inset: -25%; width: 150%; height: 150%; pointer-events: none;
-}
-.earth::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%;
-  background: radial-gradient(circle at 28% 30%, #f3f1ee, #d8d6d0 53%, #a5a39f 85%);
-}
-.earth span {
-  position: absolute;
-  left: 0; right: 0; top: 114.6%;
-  font-size: var(--small); color: var(--label); line-height: 1; letter-spacing: 0;
-  transition: opacity .3s;
-}
-.earth:active { scale: .98; }
 @keyframes spin-in { from { rotate: 90deg; opacity: .1; } }
-@keyframes deal { from { transform: translateX(-20%) rotateY(-96deg) scale(.8); opacity: 0; } }
-@keyframes back-in { from { transform: translateX(100%) rotate(85deg); opacity: .1; } }
-@keyframes text-in { from { clip-path: inset(0 0 100%); opacity: 0; transform: translateY(24px); } to { clip-path: inset(-3px); } }
-@keyframes earth-in { from { opacity: 0; scale: .86; } }
+@keyframes control-in { from { opacity: 0; translate: -7px 3px; scale: .91; } }
+@keyframes text-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* Keep the shared title and first control in place. The cards and the
+   moving figure have different bounds, so they get independent layers. */
+[data-profile-swap] .identity-name { view-transition-name: profile-name; }
+[data-profile-swap] .profile-dock > a:first-child { view-transition-name: profile-action; }
+[data-profile-swap] .card-rack { view-transition-name: home-cards; }
+[data-profile-swap] .play-trigger { view-transition-name: about-figure; }
+[data-profile-swap]::view-transition-group(*) {
+  animation-duration: .42s;
+  animation-timing-function: cubic-bezier(.22, .8, .25, 1);
+}
+[data-profile-swap]::view-transition-old(profile-name) { display: none; }
+[data-profile-swap]::view-transition-group(profile-name),
+[data-profile-swap]::view-transition-new(profile-name) { animation: none; }
+[data-profile-swap] .tool::after { visibility: hidden; }
+[data-profile-swap]::view-transition-old(root) { animation: appear .2s ease-in reverse both; }
+[data-profile-swap]::view-transition-new(root) { animation: appear .28s ease-out both; }
+[data-profile-swap]::view-transition-old(home-cards) { animation: cards-out .31s cubic-bezier(.4, 0, .6, 1) both; }
+[data-profile-swap]::view-transition-old(about-figure) { animation: figure-out .28s ease-in both; }
+[data-profile-swap]::view-transition-new(home-cards),
+[data-profile-swap]::view-transition-new(about-figure) { animation: none; }
+@keyframes cards-out { to { opacity: 0; transform: translateX(-8%) scale(.91); } }
+@keyframes figure-out { to { opacity: 0; transform: translateX(10%) scale(.96); } }
 @media (max-width: 768px) {
   .profile-page {
     --unit: clamp(9px, 2.666667vw, 14px);
@@ -253,12 +245,14 @@ html:has(.profile-page)::-webkit-scrollbar { display: none; }
     --copy: var(--name);
     --tool: clamp(54px, 16vw, 72px);
     --sep: clamp(5px, 1.8vw, 9px);
-    --earth: calc(18.35 * var(--unit));
     --gap-y: calc(6 * var(--unit));
   }
   .profile-header { padding-top: calc(2 * var(--unit)); height: calc(24.4 * var(--unit)); }
+  .about-page .profile-header { height: auto; }
   .about-page { display: block; width: min(76.5vw, 510px); padding: 0 0 calc(27.5 * var(--unit)); margin-inline: auto; }
-  .identity-name { position: relative; z-index: 2; text-align: center; }
+  .identity-name { position: relative; z-index: 2; margin-inline: auto; text-align: center; }
+  [data-profile-swap]::view-transition-old(home-cards) { animation-duration: .22s; }
+  [data-profile-swap]::view-transition-old(about-figure) { animation-duration: .21s; }
   .identity-name p { margin-top: calc(.2 * var(--unit)); }
   .profile-dock.dock {
     justify-content: center; position: fixed; bottom: 0; left: 0; right: 0;
@@ -270,7 +264,6 @@ html:has(.profile-page)::-webkit-scrollbar { display: none; }
   .contact-strip[inert] .tool { pointer-events: none; }
   .profile-dock .mail-link { display: grid; }
   .profile-dock .mail-copy { display: none; }
-  .globe-slot { width: fit-content; margin: calc(21.5 * var(--unit)) auto 0; position: relative; top: 0; }
   .about-page::after {
     height: calc(min(14vw, 68px) + max(4 * var(--unit), env(safe-area-inset-bottom)) + 46px);
     background: linear-gradient(transparent, var(--bg) 46px);
@@ -291,6 +284,8 @@ html:has(.profile-page)::-webkit-scrollbar { display: none; }
   .honor-list time { grid-row: 1 / 3; }
 }
 @media (prefers-contrast: more) {
-  .profile-page { --quiet: var(--secondary-ink); --label: var(--ink); }
+  .profile-page { --quiet: var(--secondary-ink); }
 }
 .profile-links { display: flex; align-items: center; gap: 1.1em; font-size: var(--small); --tool: 36px; }
+.model-credit { margin-top: 1.5em; font-size: 12px; font-weight: 400; color: var(--secondary-ink); }
+.model-credit a { color: inherit; }

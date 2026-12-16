@@ -2,9 +2,9 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useEffect, useRef, useState, type MouseEvent } from "react"
+import { useEffect, useLayoutEffect, useRef, type MouseEvent, type SyntheticEvent } from "react"
+import { preload } from "react-dom"
 import { ProfileDock } from "@/components/layout/navbar"
-import { Globe } from "@/components/sections/globe"
 
 // Ease discrete desktop wheel steps without replacing touch, keyboard, or history scrolling.
 function smoothWheel(page: HTMLElement) {
@@ -55,31 +55,51 @@ function smoothWheel(page: HTMLElement) {
 export function Hero({ about = false, children }: { about?: boolean, children: React.ReactNode }) {
     const page = useRef<HTMLDivElement>(null)
     const router = useRouter()
-    const [leaving, setLeaving] = useState(false)
-    const timer = useRef<number | undefined>(undefined)
+    const onLeave = useRef<(() => void) | null>(null)
     const path = about ? "/" : "/about"
 
-    useEffect(() => () => window.clearTimeout(timer.current), [])
+    // Next removes the old Hero during the route commit. Release the browser's
+    // snapshot in that commit, even if the destination took longer to prefetch.
+    useLayoutEffect(() => () => { onLeave.current?.() }, [])
     useEffect(() => {
         if (about && page.current) return smoothWheel(page.current)
     }, [about])
 
-    // Keep the name still while the two layouts exchange their controls and artwork.
+    function prepare(event: SyntheticEvent) {
+        if (!about && event.target instanceof Element && event.target.closest('a[href="/about"]')) {
+            preload("/bb-8.glb", { as: "fetch", crossOrigin: "anonymous" })
+        }
+    }
+
     function switchPage(event: MouseEvent<HTMLAnchorElement>) {
-        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
+        if (!document.startViewTransition || event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.altKey || event.shiftKey ||
             window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
         event.preventDefault()
-        if (leaving) return
-        setLeaving(true)
-        router.prefetch(path)
-        timer.current = window.setTimeout(() => {
+        const root = document.documentElement
+        if (root.hasAttribute("data-profile-swap")) return
+        prepare(event)
+        root.dataset.profileSwap = about ? "home" : "about"
+        const committed = new Promise<void>(resolve => { onLeave.current = resolve })
+        const transition = document.startViewTransition(() => {
             router.push(path)
-            timer.current = window.setTimeout(() => setLeaving(false), 1000)
-        }, 315)
+            return committed
+        })
+        // Never hold a frozen snapshot on a failed or very slow navigation.
+        const deadline = window.setTimeout(() => {
+            transition.skipTransition()
+            onLeave.current?.()
+        }, 1200)
+        function finish() {
+            clearTimeout(deadline)
+            delete root.dataset.profileSwap
+            onLeave.current = null
+        }
+        transition.finished.then(finish, finish)
     }
 
     const header = (
-        <header className="profile-header">
+        <header className="profile-header" onFocus={prepare} onPointerOver={prepare}>
             <div className="identity">
                 <div className="identity-name">
                     <h1><Link href={path} onClick={switchPage}>Yoonseong Jeong</Link></h1>
@@ -90,16 +110,9 @@ export function Hero({ about = false, children }: { about?: boolean, children: R
         </header>
     )
     return (
-        <div ref={page} className={`profile-page ${about ? "about-page" : "home-page"}`} data-leaving={leaving || undefined}>
-            {about ? (
-                <>
-                    <div className="profile-column">
-                        {header}
-                        <div className="profile-copy">{children}</div>
-                    </div>
-                    <Globe />
-                </>
-            ) : <>{header}{children}</>}
+        <div ref={page} className={`profile-page ${about ? "about-page" : "home-page"}`}>
+            {header}
+            {children}
         </div>
     )
 }

@@ -2,7 +2,6 @@
 @import "./profile.css";
 @import "./showcase.css";
 @import "./collection-art.css";
-@import "./flight.css";
 @import "./journal.css";
 @plugin "@tailwindcss/typography";
 @variant dark (&:where(.dark, .dark *));

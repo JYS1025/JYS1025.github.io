@@ -1,7 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { useMotionValueEvent, useSpring, type MotionValue } from "framer-motion"
 import { ArrowUpRight, ChevronLeft, Image as ImageIcon, List } from "lucide-react"
 import { CollectionArt } from "./collection-art"
 
@@ -12,19 +13,58 @@ const slides = [
 ] as const
 
 type Slide = typeof slides[number]
-const wrap = (n: number) => (n + slides.length) % slides.length
+const wrap = (n: number) => ((n % slides.length) + slides.length) % slides.length
+const nearest = (distance: number) => distance - Math.round(distance / slides.length) * slides.length
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-function Cover({ slide }: { slide: Slide }) {
-    return (
-        <div aria-hidden className={`card-cover cover-${slide.id}`}>
-            <CollectionArt title={slide.title} />
-            <span className="cover-title">{slide.title}<ArrowUpRight /></span>
+// The first slot folds the cover flat. Further slots slide into the faded stack.
+function cardStyle(distance: number) {
+    const tilt = Math.max(-1, Math.min(1, distance))
+    const depth = distance - tilt
+    const layer = Math.abs(depth)
+    return {
+        transform: `translateY(calc(var(--rail) * ${tilt} + ${depth * 35}px)) scale(${1 - .2 * tilt * tilt}) rotateX(${tilt * 98}deg)`,
+        opacity: layer <= 1 ? 1 - .32 * layer : .68 * (2 - layer),
+    }
+}
+
+function coverOpacity(distance: number) {
+    const t = Math.max(0, Math.min(1, (Math.abs(distance) - .34) / .62))
+    return 1 - t * t * (3 - 2 * t)
+}
+
+// A blank card fills the opposite side when the cover wraps around, already face down.
+const opposite = (distance: number) => distance < 0 ? distance + slides.length : distance - slides.length
+
+function Cover({ index, position, active }: { index: number, position: MotionValue<number>, active: boolean }) {
+    const slide = slides[index]
+    const initial = nearest(index)
+    const card = useRef<HTMLDivElement>(null)
+    const cover = useRef<HTMLDivElement>(null)
+    const back = useRef<HTMLDivElement>(null)
+    useMotionValueEvent(position, "change", value => {
+        const distance = nearest(index - value)
+        Object.assign(card.current!.style, cardStyle(distance))
+        Object.assign(back.current!.style, cardStyle(opposite(distance)))
+        cover.current!.style.opacity = String(coverOpacity(distance))
+    })
+
+    return <>
+        <div ref={back} aria-hidden className="rack-back" style={cardStyle(opposite(initial))} />
+        <div ref={card} aria-hidden className="card-slide" data-active={active} style={cardStyle(initial)}>
+            <div ref={cover} className={`card-cover cover-${slide.id}`} style={{ opacity: coverOpacity(initial) }}>
+                <CollectionArt title={slide.title} />
+                <span className="cover-title">{slide.title}<ArrowUpRight /></span>
+            </div>
         </div>
-    )
+    </>
 }
 
 export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNode> }) {
-    const [position, setPosition] = useState({ current: 0, previous: -1, direction: 1 })
+    // One continuous position, in cards. Retargeting preserves the velocity of the entire rack.
+    const position = useSpring(0, { stiffness: 169, damping: 25 })
+    const target = useRef(0)
+    const [current, setCurrent] = useState(0)
     const [expanded, setExpanded] = useState(false)
     const [info, setInfo] = useState(false)
     const area = useRef<HTMLDivElement>(null)
@@ -33,14 +73,31 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
     const closeButton = useRef<HTMLButtonElement>(null)
     const viewButton = useRef<HTMLButtonElement>(null)
     const keyboard = useRef(false)
-    const drag = useRef({ y: 0, start: 0, moved: false, active: false })
-    const { current, previous, direction } = position
+    const drag = useRef({ y: 0, start: 0, origin: 0, height: 1, moved: false, pointer: -1 })
     const slide = slides[current]
     const viewAction = info ? "Show cover" : "Show list"
 
-    const step = useCallback((delta: number) => {
-        setPosition(old => ({ current: wrap(old.current + delta), previous: old.current, direction: Math.sign(delta) }))
-    }, [])
+    useMotionValueEvent(position, "change", value => {
+        const index = wrap(expanded ? target.current : Math.round(value))
+        if (index !== current) setCurrent(index)
+    })
+
+    const goTo = useCallback((next: number, instant = false) => {
+        target.current = next
+        if (instant || reducedMotion()) position.jump(next)
+        else position.set(next)
+    }, [position])
+
+    const step = useCallback((direction: number) => {
+        const next = target.current + direction
+        // Keep rapid key presses from queuing a long spin after input stops.
+        goTo(Math.abs(next - position.get()) <= 2 ? next : target.current)
+    }, [goTo, position])
+
+    function select(index: number) {
+        const center = Math.round(position.get())
+        goTo(center + nearest(index - center))
+    }
 
     // A preview is addressable and the browser's Back key collapses it.
     const collapse = useCallback(() => {
@@ -55,6 +112,7 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
 
     function expand() {
         if (drag.current.moved) return
+        select(current)
         window.history.pushState({ fromShowcase: true }, "", "#view-" + slide.id)
         setExpanded(true)
     }
@@ -62,7 +120,7 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
     useEffect(() => {
         function restore() {
             const index = slides.findIndex(item => location.hash === "#view-" + item.id)
-            if (index >= 0) setPosition({ current: index, previous: -1, direction: 1 })
+            if (index >= 0) goTo(index, true)
             setExpanded(index >= 0)
             setInfo(false)
         }
@@ -73,7 +131,7 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
             window.removeEventListener("popstate", restore)
             window.removeEventListener("hashchange", restore)
         }
-    }, [])
+    }, [goTo])
 
     useEffect(() => {
         const root = area.current
@@ -90,22 +148,40 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
     useEffect(() => {
         const home = area.current?.closest<HTMLElement>(".home-page")
         if (!home) return
-        let total = 0, last = 0, lastChange = -Infinity
+        let total = 0, last = 0, previous = 0, lastChange = -Infinity
+        let consumed = false
+        let settle: number | undefined
         const blocked = () => document.querySelector('[role="dialog"]')
         function wheel(e: WheelEvent) {
-            if (expanded || e.ctrlKey || blocked()) return
+            if (expanded || e.ctrlKey || e.metaKey || e.shiftKey || drag.current.pointer !== -1 || blocked()) return
+            const unit = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? innerHeight : 1
+            if (!e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
             e.preventDefault()
             const now = performance.now()
-            const amount = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? innerHeight : 1)
-            if (now - last > 145 || Math.sign(amount) !== Math.sign(total)) total = 0
-            const momentum = now - last < 90 && now - lastChange < 1100 && Math.abs(amount) < 12
+            const amount = e.deltaY * unit
+            // Ignore a trackpad's decaying tail, but accept fresh impulses and repeated wheel notches.
+            const impulse = Math.abs(amount) > Math.max(10, Math.abs(previous) * 1.6)
+            const notch = e.deltaMode !== 0 || (amount === previous && Math.abs(amount) >= 40 && now - last > 35)
+            const renewed = consumed && now - lastChange > 220 && (impulse || notch)
+            if (now - last > 145 || previous * amount < 0 || renewed) {
+                total = 0
+                consumed = false
+            }
             last = now
-            if (now - lastChange < 570 || momentum) return
+            previous = amount
+            if (consumed) return
+            window.clearTimeout(settle)
             total += amount
-            if (Math.abs(total) < 20) return
-            step(Math.sign(total))
-            total = 0
-            lastChange = now
+            if (Math.abs(total) >= 36) {
+                step(Math.sign(total))
+                consumed = true
+                lastChange = now
+            } else if (!reducedMotion()) {
+                position.set(target.current + total / 220)
+                settle = window.setTimeout(() => {
+                    if (drag.current.pointer === -1 || !drag.current.moved) position.set(target.current)
+                }, 145)
+            }
         }
         function keys(e: KeyboardEvent) {
             if (blocked() || e.ctrlKey || e.metaKey || e.altKey) return
@@ -121,34 +197,45 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
             }
             if (["ArrowUp", "ArrowLeft", "PageUp", "ArrowDown", "ArrowRight", "PageDown"].includes(e.key)) {
                 e.preventDefault()
-                if (!e.repeat) step(["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key) ? -1 : 1)
+                if (!e.repeat && drag.current.pointer === -1) step(["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key) ? -1 : 1)
             }
         }
         home.addEventListener("wheel", wheel, { passive: false })
         window.addEventListener("keydown", keys)
         return () => {
+            window.clearTimeout(settle)
             home.removeEventListener("wheel", wheel)
             window.removeEventListener("keydown", keys)
         }
-    }, [expanded, info, step, collapse])
+    }, [expanded, info, step, collapse, position])
 
     return (
         <div className="showcase" ref={area} data-expanded={expanded} data-info={info}
             role="region" aria-label="Explore" aria-roledescription="carousel"
             onPointerDown={e => {
                 keyboard.current = false
-                if (expanded || e.button !== 0 || (e.target as Element).closest("a,.slide-dots")) return
-                drag.current = { y: e.clientY, start: performance.now(), moved: false, active: true }
+                const element = e.target as Element
+                if (expanded || !e.isPrimary || e.button !== 0 || element.closest("a,.slide-dots")) return
+                element.setPointerCapture(e.pointerId)
+                drag.current = {
+                    y: e.clientY, start: performance.now(), origin: 0,
+                    height: panel.current!.offsetHeight, moved: false, pointer: e.pointerId,
+                }
             }}
             onPointerMove={e => {
-                if (expanded) return
-                const y = e.clientY - drag.current.y
-                if (drag.current.active && Math.abs(y) > 8) {
-                    drag.current.moved = true
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                    panel.current?.style.setProperty("--drag", Math.max(-65, Math.min(65, y * .35)) + "px")
+                if (expanded || !e.isPrimary) return
+                const gesture = drag.current
+                const y = e.clientY - gesture.y
+                if (gesture.pointer === e.pointerId) {
+                    if (!gesture.moved) {
+                        if (Math.abs(y) < 6) return
+                        gesture.origin = position.get()
+                        gesture.moved = true
+                        e.currentTarget.setPointerCapture(e.pointerId)
+                    }
+                    if (!reducedMotion()) position.jump(gesture.origin - Math.max(-1, Math.min(1, y / gesture.height)))
                 } else if (e.pointerType === "mouse" && panel.current) {
-                    const rect = panel.current.getBoundingClientRect()
+                    const rect = panel.current.parentElement!.getBoundingClientRect()
                     const x = (e.clientX - rect.left) / rect.width - .5
                     const dy = (e.clientY - rect.top) / rect.height - .5
                     const near = Math.abs(x) < .53 && Math.abs(dy) < .53
@@ -160,16 +247,20 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
                 panel.current?.style.removeProperty("--mx")
                 panel.current?.style.removeProperty("--my")
             }}
-            onPointerCancel={() => {
-                drag.current.active = false
-                panel.current?.style.removeProperty("--drag")
+            onPointerCancel={e => {
+                if (drag.current.pointer !== e.pointerId) return
+                drag.current.pointer = -1
+                goTo(target.current)
             }}
             onPointerUp={e => {
-                if (!drag.current.active) return
-                const dy = e.clientY - drag.current.y
-                if (Math.abs(dy) > 45 || (Math.abs(dy) > 18 && performance.now() - drag.current.start < 240)) step(-Math.sign(dy))
-                drag.current.active = false
-                panel.current?.style.removeProperty("--drag")
+                const gesture = drag.current
+                if (gesture.pointer !== e.pointerId) return
+                gesture.pointer = -1
+                if (!gesture.moved) return
+                const dy = e.clientY - gesture.y
+                const flick = Math.abs(dy) > 18 && performance.now() - gesture.start < 240
+                const change = Math.abs(dy) > gesture.height * .18 || flick
+                goTo(change ? Math.round(gesture.origin) - Math.sign(dy) : target.current)
             }}>
             <div className="showcase-title" aria-hidden={!expanded}>
                 <h2>{slide.title}</h2><p>{slide.detail}</p>
@@ -187,20 +278,11 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
                     </Link>
                 </div>
             </div>
-            <div className="card-rack" data-direction={direction}>
-                <div className="rack-backs" aria-hidden>
-                    {[-2,-1,1,2].map(n => <i key={n} style={{ "--slot": n, "--side": Math.sign(n) } as CSSProperties} />)}
-                </div>
+            <div className="card-rack">
                 <div className="card-panel" id="collection-preview" ref={panel}>
-                    {previous >= 0 && !expanded && <div className="card-out" key={previous} aria-hidden
-                        onAnimationEnd={e => {
-                            if (e.target === e.currentTarget) setPosition(old => ({ ...old, previous: -1 }))
-                        }}>
-                        <Cover slide={slides[previous]} />
-                    </div>}
-                    <div className="card-in" key={slide.id}>
-                        <Cover slide={slide} />
-                    </div>
+                    {slides.map((item, index) =>
+                        <Cover key={item.id} index={index} position={position} active={current === index} />
+                    )}
                     {!expanded ? <>
                         <button type="button" className="card-hit" ref={expandButton} aria-label={`Explore ${slide.title}`}
                             onClick={e => { if (!e.detail) drag.current.moved = false; expand() }} />
@@ -212,7 +294,7 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
             <div className="slide-dots" role="group" aria-label="Choose a section">
                 {slides.map((item, index) => (
                     <button type="button" key={item.id} aria-label={item.title} aria-current={index === current ? "true" : undefined}
-                        onClick={() => { if (index !== current) step(index - current) }}><span>{item.title}</span></button>
+                        onClick={() => select(index)}><span>{item.title}</span></button>
                 ))}
             </div>
             <div aria-live="polite" className="sr-only">{current+1} / {slides.length} · {slide.title}</div>

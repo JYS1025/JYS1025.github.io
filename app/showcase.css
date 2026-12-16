@@ -21,30 +21,22 @@
   position: absolute; top: 50%; left: var(--card-x); width: var(--card-width); height: var(--card-height);
   translate: -50% -50%; perspective: 210svh;
   transition: left var(--change), width var(--change), height var(--change), top var(--change), opacity .3s, transform .45s var(--ease);
-  animation: slide-arrive .9s var(--ease);
-}
-.home-page[data-leaving] .card-rack { transform: translateX(17vw); opacity: 0; }
-.rack-backs { position: absolute; inset: 0; transform-style: preserve-3d; transition: opacity .3s; }
-.rack-backs i {
-  position: absolute; inset: 0;
-  background: color-mix(in srgb, var(--ink) 5%, var(--bg)); border-radius: 10.7%;
-  transform: translateY(calc(var(--rail) * var(--side) + (var(--slot) - var(--side)) * 35px)) scale(.8) rotateX(calc(98deg * var(--side)));
-  opacity: calc(1.32 - var(--slot) * var(--side) * .32);
+  animation: slide-arrive .62s var(--ease) .05s backwards;
 }
 .card-panel {
   position: relative; width: 100%; height: 100%;
   transform-style: preserve-3d;
-  transform: translate(var(--mx,0), calc(var(--my,0px) + var(--drag,0px)));
+  transform: translate(var(--mx,0), var(--my,0));
   transition: transform .55s var(--ease);
 }
 .card-rack:hover .card-panel { transition-duration: .42s; }
-.card-in, .card-out, .card-hit { position: absolute; inset: 0; width: 100%; height: 100%; }
-.card-in, .card-out { transform-style: preserve-3d; pointer-events: none; }
-.card-rack[data-direction="1"] { --dir: 1; }
-.card-rack[data-direction="-1"] { --dir: -1; }
-.card-out { animation: card-out .67s cubic-bezier(.55,0,.36,1) both; }
-.card-rack:has(.card-out) .card-in { animation: card-in .67s cubic-bezier(.21,.82,.24,1.06) both; }
-.card-rack:has(.card-out) .rack-backs { animation: shuffle-backs .5s var(--ease); }
+.card-slide, .rack-back, .card-hit { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card-slide, .rack-back {
+  pointer-events: none; border-radius: 10.7%;
+  background: color-mix(in srgb, var(--ink) 5%, var(--bg));
+  will-change: transform, opacity;
+}
+.showcase[data-expanded=true] .card-slide { background: transparent; }
 .card-cover {
   position: absolute; inset: 0;
   container-type: size;
@@ -103,7 +95,7 @@
 .showcase[data-expanded=false] .showcase-title {
   visibility: hidden; opacity: 0; pointer-events: none; transform: translateY(18px);
 }
-.showcase[data-expanded=true] :is(.rack-backs,.slide-dots,.cover-title) { visibility: hidden; opacity: 0; }
+.showcase[data-expanded=true] :is(.rack-back,.card-slide[data-active=false],.slide-dots,.cover-title) { visibility: hidden; }
 .showcase[data-expanded=true] .showcase-title { transition-delay: .14s; }
 .showcase[data-expanded=true] .card-rack {
   left: calc(75% - .5 * var(--unit)); width: calc(50% - 3 * var(--unit));
@@ -121,17 +113,7 @@
 .card-reading h2 { margin-bottom: 2em; }
 .card-reading p { color: var(--secondary-ink); font-size: .82em; margin: .5em 0 1.3em; }
 .card-reading .recent-list li { overflow-wrap: anywhere; }
-@keyframes slide-arrive { from { opacity: 0; transform: translateX(45%) scale(.9); } }
-@keyframes shuffle-backs { from { translate: 0 calc(35px * var(--dir)); } }
-@keyframes card-in {
-  from { transform: translateY(calc(var(--dir) * var(--rail))) scale(.8) rotateX(calc(var(--dir) * 97deg)); opacity: .08; }
-  47% { opacity: 1; }
-  to { transform: none; }
-}
-@keyframes card-out {
-  from { transform: none; }
-  to { transform: translateY(calc(var(--dir) * var(--rail) * -1)) scale(.8) rotateX(calc(var(--dir) * -98deg)); opacity: 0; }
-}
+@keyframes slide-arrive { from { opacity: 0; transform: translateX(-9%) scale(.93); } }
 @media (min-width: 769px) {
   .home-page .profile-dock[data-expanded=true] { --tool: clamp(39px, 4.7vw, 76px); }
 }
@@ -169,7 +151,8 @@
   .showcase-title [data-hint]::after { display: none; }
   .home-page .showcase[data-expanded=true] .card-rack { width: min(70vw,78svh); height: 57svh; top: 52%; }
   .home-page .showcase-title { top: 3svh; font-size: 16px; }
-  .home-page .rack-backs { display: none; }
+  .home-page .rack-back { display: none; }
+  .home-page .card-slide { background: transparent; }
   .home-page .card-reading { padding: 24px; }
 }
 @media (min-width:769px) and (max-aspect-ratio: 11/10) {

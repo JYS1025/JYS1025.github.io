@@ -11,10 +11,10 @@
   transition: transform var(--turn), box-shadow var(--turn);
 }
 .card-cover .collection-art { position: absolute; width: min(100%, 117cqh); top: 45%; translate: 0 -50%; transition: top var(--change); }
-.showcase[data-expanded=true] .collection-art { top: 50%; --open: 1; }
-.card-panel:has(.card-hit:focus-visible) .collection-art { --open: 1; }
+.showcase[data-expanded=true] .card-slide[data-active=true] .collection-art { top: 50%; --open: 1; }
+.card-panel:has(.card-hit:focus-visible) .card-slide[data-active=true] .collection-art { --open: 1; }
 @media (hover: hover) {
-  .card-panel:hover .card-in .collection-art, .listing-title .collection-art:hover { --open: 1; }
+  .card-panel:hover .card-slide[data-active=true] .collection-art, .listing-title .collection-art:hover { --open: 1; }
 }
 
 /* Linen journal with a tucked-in print and a bookmark. */

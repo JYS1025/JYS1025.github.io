@@ -32,6 +32,22 @@
 .identity-name a { color: inherit; }
 .identity-name p { white-space: nowrap; }
 .identity-name { width: max-content; }
+/* Align the letters to the baseline and let the lower motif hang below it. */
+.kaist-mark {
+  display: inline-block;
+  position: relative;
+  width: 3.32em;
+  height: .68em;
+  margin-left: -.14em;
+}
+.kaist-mark img {
+  position: absolute;
+  top: -.06em;
+  left: -.34em;
+  width: 4em;
+  max-width: none;
+  height: auto;
+}
 .profile-dock.dock, .showcase-title .dock {
   margin-top: calc(5.45 * var(--unit));
   gap: var(--sep);

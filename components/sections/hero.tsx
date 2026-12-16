@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useLayoutEffect, useRef, type MouseEvent, type SyntheticEvent } from "react"
@@ -103,7 +104,14 @@ export function Hero({ about = false, children }: { about?: boolean, children: R
             <div className="identity">
                 <div className="identity-name">
                     <h1><Link href={path} onClick={switchPage}>Yoonseong Jeong</Link></h1>
-                    <p>Undergraduate at KAIST</p>
+                    <p>
+                        Undergraduate at {about ? (
+                            <span className="kaist-mark">
+                                <Image className="dark:hidden" src="/kaist.png" width={396} height={110} alt="KAIST" />
+                                <Image className="hidden dark:block" src="/kaist-white.png" width={396} height={110} alt="KAIST" />
+                            </span>
+                        ) : "KAIST"}
+                    </p>
                 </div>
                 <ProfileDock about={about} switchPage={switchPage} />
             </div>

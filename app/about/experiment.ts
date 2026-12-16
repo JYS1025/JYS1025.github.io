@@ -1,18 +1,22 @@
 import type { RefObject } from "react"
 import { arena, camera } from "./arena"
 import { controls } from "./controls"
+import { driver, type Phase } from "./driver"
 import { radius, simulation, speed } from "./simulation"
 import { contactOffset, sceneHeight, tilt, type Drive } from "./robot/motion"
 
 const { abs, exp, hypot, max, min, sin } = Math
 const clamp = (n: number) => min(1, max(0, n))
 
-export function startExperiment(stage: HTMLElement, trigger: HTMLElement, drive: RefObject<Drive | null>) {
+export function startExperiment(stage: HTMLElement, trigger: HTMLElement, drive: RefObject<Drive | null>, onPhase: (phase: Phase) => void) {
     const dialog = stage.parentElement!
     const anchor = trigger.querySelector<HTMLElement>(".play-anchor")!
     const surface = stage.querySelector<HTMLElement>(".play-surface")!
     const reward = stage.querySelector<HTMLElement>(".play-reward")!
     const reduced = matchMedia("(prefers-reduced-motion: reduce)")
+    const pilot = driver(!reduced.matches)
+    let phase = pilot.phase
+    onPhase(phase)
     const events = new AbortController()
     const { signal } = events
     let home = anchor.getBoundingClientRect()
@@ -36,6 +40,7 @@ export function startExperiment(stage: HTMLElement, trigger: HTMLElement, drive:
 
     function reset() {
         controller.clear()
+        pilot.reset()
         world = simulation()
         zoomTarget = 1
         view = camera(scene.width, scene.height, world.focus, zoom)
@@ -82,7 +87,12 @@ export function startExperiment(stage: HTMLElement, trigger: HTMLElement, drive:
         const { x, z } = world.position
         if (!closing) {
             const lag = min(1.65, .28 * view.width / view.unit)
-            world.advance(dt, controller.input(now), controller.boost, lag)
+            const input = pilot.drive(world, dt, controller.input(now), controller.touching)
+            if (phase !== pilot.phase) {
+                phase = pilot.phase
+                onPhase(phase)
+            }
+            world.advance(dt, input, controller.boost && (phase === "watching" || phase === "off"), lag)
         }
         travel.x += (world.position.x - x) / radius
         travel.z += (world.position.z - z) / radius
@@ -92,11 +102,12 @@ export function startExperiment(stage: HTMLElement, trigger: HTMLElement, drive:
         world.updateGoal(view.visible)
         const value = world.reward ? "+" + world.reward : "0"
         if (reward.textContent !== value) reward.textContent = value
-        scene.draw(view, world, trace)
+        scene.draw(view, world, trace, pilot.guide)
         drawRobot(arrival * arrival * (3 - 2 * arrival))
         if (!closing || arrival > 0) frame = requestAnimationFrame(draw)
     }
     function stop() {
+        pilot.reset()
         world.stop()
         controller.clear()
     }
@@ -107,6 +118,7 @@ export function startExperiment(stage: HTMLElement, trigger: HTMLElement, drive:
         if (!document.hidden) frame = requestAnimationFrame(draw)
     }
     window.addEventListener("blur", stop, { signal })
+    reduced.addEventListener("change", () => pilot.reset(!reduced.matches), { signal })
     document.addEventListener("visibilitychange", refresh, { signal })
     const observer = new ResizeObserver(resize)
     observer.observe(surface)
@@ -116,6 +128,7 @@ export function startExperiment(stage: HTMLElement, trigger: HTMLElement, drive:
 
     return {
         reset,
+        toggleMimic() { pilot.reset(pilot.phase === "off") },
         showTrace(on: boolean) { trace = on },
         dispose() {
             cancelAnimationFrame(frame)

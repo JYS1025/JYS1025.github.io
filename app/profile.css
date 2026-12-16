@@ -218,7 +218,7 @@
 .bookshelf a svg { display: inline-block; vertical-align: -.1em; width: .9em; height: .9em; }
 .bookshelf li:has(a:is(:focus-visible,:hover)) { translate: -4% 0; }
 .portrait-note { display: flex; align-items: center; gap: 1.1em; }
-.portrait { width: 15%; max-width: 94px; flex: none; }
+.portrait { width: 22%; max-width: 132px; flex: none; }
 .portrait img { border-radius: 18%; width: 100%; height: auto; }
 body:has(.profile-page) .site-footer { display: none; }
 html:has(.profile-page) { scrollbar-width: none; }

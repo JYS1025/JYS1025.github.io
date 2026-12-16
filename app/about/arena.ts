@@ -142,7 +142,17 @@ function obstacle(ctx: Brush, view: View, block: Block) {
     ctx.stroke()
 }
 
-function marks(ctx: Brush, view: View, world: Simulation, trace: boolean) {
+function marks(ctx: Brush, view: View, world: Simulation, trace: boolean, guide: Point[] | null) {
+    if (guide && guide.length > 1) {
+        ctx.save()
+        ctx.lineCap = ctx.lineJoin = "round"
+        ctx.strokeStyle = "#59493466"
+        ctx.lineWidth = 1.65
+        ctx.setLineDash([1, 5])
+        path(ctx, guide.map(p => view.project(p.x, p.z)))
+        ctx.stroke()
+        ctx.restore()
+    }
     if (trace && world.trail.length > 1) {
         ctx.strokeStyle = "#eb8526a8"
         ctx.lineWidth = 1.8
@@ -180,16 +190,16 @@ export function arena(stage: HTMLElement) {
     let last = ""
     return {
         width, height,
-        draw(view: View, world: Simulation, trace: boolean) {
+        draw(view: View, world: Simulation, trace: boolean, guide: Point[] | null) {
             const { position, focus, destination: dest } = world
             const key = [position.x, position.z, focus.x, focus.z, dest?.x, dest?.z,
-                world.goal.x, world.goal.z, world.goalOpacity, trace, view.unit].join()
+                world.goal.x, world.goal.z, world.goalOpacity, trace, !!guide, view.unit].join()
             if (key === last) return
             last = key
             back.clearRect(0, 0, width, height)
             front.clearRect(0, 0, width, height)
             floorGrid(back, view)
-            marks(back, view, world, trace)
+            marks(back, view, world, trace, guide)
             const visible = world.blocks.filter(block => {
                 const depth = block.z - focus.z
                 if (depth > 7 || depth < -16) return false

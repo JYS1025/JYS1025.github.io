@@ -3,16 +3,20 @@
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useMotionValueEvent, useSpring, type MotionValue } from "framer-motion"
-import { ArrowUpRight, ChevronLeft, Image as ImageIcon, List } from "lucide-react"
+import { ArrowUpRight, ChevronLeft, Grid2X2, Image as ImageIcon, List, Pause, Play } from "lucide-react"
 import { CollectionArt } from "./collection-art"
+import { MediaArt, MediaPanel } from "./home-media"
 
 const slides = [
     { title: "Blog", detail: "Essays & book reviews", id: "blog", href: "/blog" },
     { title: "Projects", detail: "Open source work", id: "projects", href: "/projects" },
     { title: "Publications", detail: "Research writing", id: "research", href: "/publications" },
+    { title: "Music", detail: "Listening diary", id: "music" },
+    { title: "Photographs", detail: "Selected frames", id: "photographs" },
 ] as const
 
 type Slide = typeof slides[number]
+type Archive = Extract<Slide, { href: string }>
 const wrap = (n: number) => ((n % slides.length) + slides.length) % slides.length
 const nearest = (distance: number) => distance - Math.round(distance / slides.length) * slides.length
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -24,7 +28,7 @@ function cardStyle(distance: number) {
     const layer = Math.abs(depth)
     return {
         transform: `translateY(calc(var(--rail) * ${tilt} + ${depth * 35}px)) scale(${1 - .2 * tilt * tilt}) rotateX(${tilt * 98}deg)`,
-        opacity: layer <= 1 ? 1 - .32 * layer : .68 * (2 - layer),
+        opacity: layer <= 1 ? 1 - .32 * layer : Math.max(0, .68 * (2 - layer)),
     }
 }
 
@@ -36,7 +40,9 @@ function coverOpacity(distance: number) {
 // A blank card fills the opposite side when the cover wraps around, already face down.
 const opposite = (distance: number) => distance < 0 ? distance + slides.length : distance - slides.length
 
-function Cover({ index, position, active }: { index: number, position: MotionValue<number>, active: boolean }) {
+function Cover({ index, position, active, children }: {
+    index: number, position: MotionValue<number>, active: boolean, children: ReactNode
+}) {
     const slide = slides[index]
     const initial = nearest(index)
     const card = useRef<HTMLDivElement>(null)
@@ -47,26 +53,29 @@ function Cover({ index, position, active }: { index: number, position: MotionVal
         Object.assign(card.current!.style, cardStyle(distance))
         Object.assign(back.current!.style, cardStyle(opposite(distance)))
         cover.current!.style.opacity = String(coverOpacity(distance))
+        if (slide.id === "music") cover.current!.style.setProperty("--away", String(Math.min(1, Math.abs(distance))))
     })
 
     return <>
         <div ref={back} aria-hidden className="rack-back" style={cardStyle(opposite(initial))} />
         <div ref={card} aria-hidden className="card-slide" data-active={active} style={cardStyle(initial)}>
             <div ref={cover} className={`card-cover cover-${slide.id}`} style={{ opacity: coverOpacity(initial) }}>
-                <CollectionArt title={slide.title} />
+                {children}
                 <span className="cover-title">{slide.title}<ArrowUpRight /></span>
             </div>
         </div>
     </>
 }
 
-export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNode> }) {
+export function Showcase({ summaries }: { summaries: Record<Archive["id"], ReactNode> }) {
     // One continuous position, in cards. Retargeting preserves the velocity of the entire rack.
     const position = useSpring(0, { stiffness: 169, damping: 25 })
     const target = useRef(0)
     const [current, setCurrent] = useState(0)
     const [expanded, setExpanded] = useState(false)
     const [info, setInfo] = useState(false)
+    const [selection, setSelection] = useState({ music: 0, photographs: 0 })
+    const [playing, setPlaying] = useState(false)
     const area = useRef<HTMLDivElement>(null)
     const panel = useRef<HTMLDivElement>(null)
     const expandButton = useRef<HTMLButtonElement>(null)
@@ -75,7 +84,16 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
     const keyboard = useRef(false)
     const drag = useRef({ y: 0, start: 0, origin: 0, height: 1, moved: false, pointer: -1 })
     const slide = slides[current]
-    const viewAction = info ? "Show cover" : "Show list"
+    const media = "href" in slide ? null : slide.id
+    const viewAction = info ? "Show cover" : media === "photographs" ? "Show contact sheet" : media === "music" ? "Show track list" : "Show list"
+    const playAction = playing ? "Pause" : media === "music" ? "Play" : "Slideshow"
+
+    const chooseMedia = useCallback((index: number) => {
+        if (!media) return
+        setSelection(previous => ({ ...previous, [media]: index }))
+        if (info) viewButton.current?.focus({ preventScroll: true })
+        setInfo(false)
+    }, [info, media])
 
     useMotionValueEvent(position, "change", value => {
         const index = wrap(expanded ? target.current : Math.round(value))
@@ -101,6 +119,7 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
 
     // A preview is addressable and the browser's Back key collapses it.
     const collapse = useCallback(() => {
+        setPlaying(false)
         if (window.history.state?.fromShowcase) window.history.back()
         else {
             window.history.replaceState(null, "", window.location.pathname)
@@ -123,6 +142,7 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
             if (index >= 0) goTo(index, true)
             setExpanded(index >= 0)
             setInfo(false)
+            setPlaying(false)
         }
         restore()
         window.addEventListener("popstate", restore)
@@ -269,26 +289,39 @@ export function Showcase({ summaries }: { summaries: Record<Slide["id"], ReactNo
                         data-hint="Back" onClick={collapse}><ChevronLeft /></button>
                     <button ref={viewButton} type="button" className="tool" aria-label={viewAction}
                         data-hint={viewAction} aria-expanded={info} aria-controls="collection-preview"
-                        onClick={() => setInfo(!info)}>
-                        {info ? <ImageIcon /> : <List />}
+                        onClick={() => {
+                            if (media === "photographs") setPlaying(false)
+                            setInfo(!info)
+                        }}>
+                        {info ? <ImageIcon /> : media === "photographs" ? <Grid2X2 /> : <List />}
                     </button>
-                    <Link className="tool open-collection" href={slide.href} aria-label={`Open ${slide.title}`}>
+                    {"href" in slide ? <Link className="tool open-collection" href={slide.href} aria-label={`Open ${slide.title}`}>
                         <span>Open <span className="collection-name">{slide.title}</span></span>
                         <ArrowUpRight aria-hidden />
-                    </Link>
+                    </Link> : <button type="button" className="tool open-collection play-media"
+                        onClick={() => { setInfo(false); setPlaying(!playing) }}>
+                        {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+                        <span>{playAction}</span>
+                    </button>}
                 </div>
             </div>
             <div className="card-rack">
                 <div className="card-panel" id="collection-preview" ref={panel}>
                     {slides.map((item, index) =>
-                        <Cover key={item.id} index={index} position={position} active={current === index} />
+                        <Cover key={item.id} index={index} position={position} active={current === index}>
+                            {"href" in item ? <CollectionArt title={item.title} /> :
+                                <MediaArt kind={item.id} index={selection[item.id]} playing={expanded && current === index && playing} />}
+                        </Cover>
                     )}
                     {!expanded ? <>
                         <button type="button" className="card-hit" ref={expandButton} aria-label={`Explore ${slide.title}`}
                             onClick={e => { if (!e.detail) drag.current.moved = false; expand() }} />
-                        <Link className="title-hit" href={slide.href} aria-label={`Open ${slide.title}`}>{slide.title}<ArrowUpRight aria-hidden /></Link>
-                    </> : !info && <Link className="card-hit" href={slide.href} aria-label={`Visit ${slide.title}`} />}
-                    {info && <div className="card-reading">{summaries[slide.id]}</div>}
+                        {"href" in slide && <Link className="title-hit" href={slide.href} aria-label={`Open ${slide.title}`}>{slide.title}<ArrowUpRight aria-hidden /></Link>}
+                    </> : "href" in slide ? (
+                        info ? <div className="card-reading">{summaries[slide.id]}</div>
+                            : <Link className="card-hit" href={slide.href} aria-label={`Visit ${slide.title}`} />
+                    ) : <MediaPanel kind={slide.id} index={selection[slide.id]} choose={chooseMedia}
+                        playing={playing} setPlaying={setPlaying} info={info} />}
                 </div>
             </div>
             <div className="slide-dots" role="group" aria-label="Choose a section">

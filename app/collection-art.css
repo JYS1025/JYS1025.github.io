@@ -1,4 +1,4 @@
-/* All three objects use the same square drawing area, including in the archive headings. */
+/* Shared square drawing area for the carousel and archive headings. */
 .collection-art {
   --open: 0;
   --turn: .72s cubic-bezier(.19,1,.22,1);

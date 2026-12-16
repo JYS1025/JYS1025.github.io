@@ -1,5 +1,12 @@
 # Visual credits
 
+The Music card uses three original synthesized demo recordings, “Afterglow”, “Low Tide” and “Night Bus”.
+The Photographs card is a selection of the sample Unsplash scenes credited below.
+The paper record sleeves use the same sample photographs. Replace the selections in `components/sections/home-media.tsx` when personal media is ready.
+
+The playground's steering network is trained locally on synthetic steering examples with `node scripts/train-driver.mjs`.
+Imitation adapts the turns and timing of a short in-memory recording to the next ring. Driving data is never uploaded.
+
 The About page uses the blue and white KAIST logos from [KAIST’s official visual identity resources](https://www.kaist.ac.kr/kr/html/kaist/010401.html) to identify the author's affiliation.
 
 The About page features [BB-8 rolling robot](https://sketchfab.com/3d-models/bb-8-rolling-robot-9ee6fcde4f014ac6b8e11227e55ce499) by [paukoff](https://sketchfab.com/paukoff), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The supplied [original GLB](https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-075/9ee6fcde4f014ac6b8e11227e55ce499.glb) was adapted into `public/bb-8.glb`. The web version keeps the original texture, combines the meshes into a body and a dome with a shared pivot, and removes the background, floor, dust, shadow and recorded animation. The page supplies its own lighting, contact shadow, rolling motion and pointer tracking. The static illustration in `public/bb-8.svg` is the fallback when WebGL is unavailable.

@@ -31,7 +31,7 @@ function neighbourhood(position: Point) {
     return blocks.sort((a, b) => a.z - b.z)
 }
 
-function separation(p: Point, block: Block) {
+export function separation(p: Point, block: Block) {
     const r = block.radius
     let x = p.x - block.x, z = p.z - block.z
     if (!block.round) {

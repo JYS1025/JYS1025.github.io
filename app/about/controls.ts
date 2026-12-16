@@ -89,6 +89,7 @@ export function controls(stage: HTMLElement, commands: Commands, signal: AbortSi
 
     return {
         clear,
+        get touching() { return touch !== null },
         get cursor() { return cursor },
         get boost() { return boost },
         input(now: number): Point {

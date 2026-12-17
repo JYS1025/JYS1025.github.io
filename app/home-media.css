@@ -163,7 +163,13 @@
   .showcase-title .play-media { min-width: 0; }
 }
 @media (max-width: 768px) {
-  .media-transport { left: 7%; right: 7%; bottom: 6%; }
+  .media-transport { left: 7%; right: 7%; bottom: 6%; animation: appear .22s .2s backwards; }
+  /* Keep the sleeve image in place when the same track expands. */
+  .showcase :is(.photo-print,.sleeve) img { animation: appear .4s; }
+  .showcase[data-expanded=true] .slide-mounts { transform: translate(3%,-3%) scale(1.16); }
+  .showcase .collection-art > :is(.slide-mounts, .photo-print) {
+    transition: opacity .2s ease .07s, transform var(--change);
+  }
   .media-caption { gap: 4px; }
   .media-caption > div { gap: 7px; }
 }

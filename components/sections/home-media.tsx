@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useIsPresent } from "framer-motion"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { album, photo } from "./scenes"
@@ -104,7 +105,9 @@ function Player({ track, playing, setPlaying }: Playback & { track: typeof track
 
 type PanelProps = ArtProps & Playback & { info: boolean, choose: (index: number) => void }
 
-export function MediaPanel({ kind, index, choose, info, playing, setPlaying }: PanelProps) {
+export function MediaPanel({ kind, index, choose, info, playing: requested, setPlaying }: PanelProps) {
+    const present = useIsPresent()
+    const playing = present && requested
     const music = kind === "music"
     const items = music ? tracks : frames
     const frame = frames[index]
@@ -121,6 +124,7 @@ export function MediaPanel({ kind, index, choose, info, playing, setPlaying }: P
     }, [music, playing, info, next])
 
     useEffect(() => {
+        if (!present) return
         function keys(e: KeyboardEvent) {
             if (e.altKey || e.metaKey || e.ctrlKey || info || e.target instanceof HTMLInputElement ||
                 document.querySelector('[role="dialog"]')) return
@@ -136,7 +140,7 @@ export function MediaPanel({ kind, index, choose, info, playing, setPlaying }: P
             window.removeEventListener("keydown", keys)
             document.removeEventListener("visibilitychange", pause)
         }
-    }, [info, next, setPlaying])
+    }, [present, info, next, setPlaying])
 
     return <>
         {!info && <button type="button" className="card-hit media-hit"

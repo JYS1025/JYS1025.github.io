@@ -5,6 +5,7 @@
   --card-width: min(23.333vw, 44.8svh);
   --card-height: calc(var(--card-width) * 1.027);
   --rail: min(40svh, 22.5vw);
+  --layer-gap: 35px;
   --card-x: 70.52vw;
   --change: .75s cubic-bezier(.72,0,.18,1);
 }
@@ -102,6 +103,8 @@
   height: min(50vw - 1.5 * var(--unit),100dvh - 4 * var(--unit));
 }
 .showcase[data-expanded=true] .card-panel { transform: none; }
+.preview-content { position: absolute; inset: 0; z-index: 2; }
+.preview-content[inert] { animation: appear .12s ease-in reverse both; }
 .showcase[data-expanded=true] .card-cover, .card-reading { border-radius: calc(7 * var(--unit)); }
 .card-reading {
   position: absolute; inset: 0; background: var(--paper); overflow: auto; overscroll-behavior: contain;
@@ -122,13 +125,46 @@
   .home-page .profile-dock[data-expanded=true] > .tool:last-child { display: none; }
 }
 @media (max-width: 768px) {
-  .home-page { --card-width: min(71.8vw, 43dvh); --card-height: var(--card-width); --card-x: 50%; --rail: 35dvh; }
+  .home-page {
+    --card-width: min(71.8vw, 43dvh); --card-height: var(--card-width); --card-x: 50%;
+    --rack-scale: 1;
+    --dock-bottom: max(4 * var(--unit), env(safe-area-inset-bottom));
+    /* Reserve room for the folded edges above the controls, even on short screens. */
+    --rail: calc(clamp(26dvh, 50dvh - var(--tool) - var(--dock-bottom) - 55px, 35dvh) / var(--rack-scale));
+    --layer-gap: calc(min(35px, 4dvh) / var(--rack-scale));
+    --change: .5s cubic-bezier(.27,.75,.22,1);
+  }
+  .home-page .collection-art { --turn: var(--change); }
+  .card-rack { perspective: calc(6 * var(--rail)); animation: appear .28s ease-out; }
   .home-page .profile-header { left: 0; width: 100%; }
-  .home-page .identity { transition: opacity .25s; }
+  /* Keep the fixed dock anchored to the viewport during both fades. */
+  .home-page .identity, .showcase[data-expanded=true] .showcase-title {
+    transition: opacity .22s ease-out .1s, visibility 0s;
+  }
+  .home-page:has(.showcase[data-expanded=true]) .identity, .showcase[data-expanded=false] .showcase-title {
+    transform: none;
+    transition: opacity .12s ease-in, visibility 0s linear .12s;
+  }
+  .home-page :is(.identity-name, .dock), .showcase-title :is(h2,p) {
+    transition: transform .36s var(--ease) .1s;
+  }
+  .home-page:has(.showcase[data-expanded=true]) .identity-name,
+  .showcase[data-expanded=false] .showcase-title :is(h2,p) { transform: translateY(-7px); transition: transform .16s ease-in; }
+  .home-page:has(.showcase[data-expanded=true]) .profile-dock,
+  .showcase[data-expanded=false] .showcase-title .dock { transform: translateY(8px); transition: transform .16s ease-in; }
   .home-page::before, .home-page::after { height: 13svh; background: linear-gradient(var(--bg) 6%,transparent); }
   .slide-dots { right: 7vw; }
   .slide-dots button { height: 34px; }
-  .cover-title, .title-hit { bottom: 8.2%; left: 9%; font-size: max(15px, var(--small)); }
+  .cover-title, .title-hit { left: 9%; font-size: calc(max(15px, var(--small)) / var(--rack-scale)); }
+  /* Leave the edges clear until the shrinking cover has passed the dots. */
+  .cover-title, .slide-dots { transition: opacity .22s ease-out .15s, visibility 0s; }
+  .showcase[data-expanded=true] :is(.cover-title, .slide-dots) {
+    opacity: 0; transition: opacity .09s ease-out, visibility 0s linear .09s;
+  }
+  .rack-back, .card-slide { transition: background-color .23s ease-out .14s, visibility 0s; }
+  .showcase[data-expanded=true] :is(.rack-back,.card-slide) {
+    background-color: transparent; transition: background-color .12s, visibility 0s linear .12s;
+  }
   .showcase[data-expanded=true] .card-rack {
     width: 94%; height: min(94vw, 61dvh, 100dvh - 2 * var(--tool) - 9 * var(--unit)); left: 50%; top: 49%;
   }
@@ -136,10 +172,23 @@
   .card-reading { padding: calc(3 * var(--unit)); }
   .showcase-title { inset: calc(2 * var(--unit)) 0 0; text-align: center; pointer-events: none; }
   .showcase-title .dock {
-    position: absolute; bottom: max(4 * var(--unit), env(safe-area-inset-bottom)); left: 50%;
+    position: absolute; bottom: var(--dock-bottom); left: 50%;
     margin: 0; translate: -50% 0; pointer-events: auto;
   }
   .open-collection.tool { font-size: clamp(14px,1.4 * var(--unit),18px); gap: .4em; padding: 0 1em; }
+}
+/* On tall phones both views are square. Lay out the artwork at full resolution
+   once and zoom the whole rack, keeping the folded cards at their usual spacing. */
+@media (max-width: 768px) and (max-aspect-ratio: 59/100) {
+  .home-page { --card-width: 94vw; --rack-scale: calc(71.8 / 94); }
+  .card-rack {
+    transform: translateY(0) scale(var(--rack-scale)); transition: transform var(--change);
+  }
+  .showcase[data-expanded=true] .card-rack {
+    top: 50%; width: var(--card-width); height: var(--card-height);
+    transform: translateY(-1dvh) scale(1);
+  }
+  .title-hit { padding: 17px; margin: -17px; }
 }
 @media (max-height: 550px) and (max-width: 768px) and (orientation: landscape) {
   .home-page { --tool: 44px; --unit: 7px; --name: 18px; }
@@ -170,4 +219,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .card-panel { transform: none; }
+  .home-page * { transition-delay: 0s !important; animation-delay: 0s !important; }
 }

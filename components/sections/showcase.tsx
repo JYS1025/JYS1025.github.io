@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { useMotionValueEvent, useSpring, type MotionValue } from "framer-motion"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { AnimatePresence, useMotionValueEvent, usePresence, useSpring, type MotionValue } from "framer-motion"
 import { ArrowUpRight, ChevronLeft, Grid2X2, Image as ImageIcon, List, Pause, Play } from "lucide-react"
 import { CollectionArt } from "./collection-art"
 import { MediaArt, MediaPanel } from "./home-media"
@@ -27,7 +27,7 @@ function cardStyle(distance: number) {
     const depth = distance - tilt
     const layer = Math.abs(depth)
     return {
-        transform: `translateY(calc(var(--rail) * ${tilt} + ${depth * 35}px)) scale(${1 - .2 * tilt * tilt}) rotateX(${tilt * 98}deg)`,
+        transform: `translateY(calc(var(--rail) * ${tilt} + var(--layer-gap) * ${depth})) scale(${1 - .2 * tilt * tilt}) rotateX(${tilt * 98}deg)`,
         opacity: layer <= 1 ? 1 - .32 * layer : Math.max(0, .68 * (2 - layer)),
     }
 }
@@ -65,6 +65,18 @@ function Cover({ index, position, active, children }: {
             </div>
         </div>
     </>
+}
+
+// Keep the outgoing list or player visible just long enough for its CSS fade.
+function PreviewContent({ children }: { children: ReactNode }) {
+    const [present, remove] = usePresence()
+    return (
+        <div className="preview-content" inert={!present} onAnimationEnd={event => {
+            if (event.target === event.currentTarget) remove?.()
+        }}>
+            {children}
+        </div>
+    )
 }
 
 export function Showcase({ summaries }: { summaries: Record<Archive["id"], ReactNode> }) {
@@ -129,17 +141,24 @@ export function Showcase({ summaries }: { summaries: Record<Archive["id"], React
         }
     }, [])
 
+    // Remember the cover on this home entry, so a new visit still starts at Blog.
+    function rememberCover() {
+        window.history.replaceState({ ...window.history.state, showcaseCover: slide.id }, "")
+    }
+
     function expand() {
         if (drag.current.moved) return
         select(current)
+        rememberCover()
         window.history.pushState({ fromShowcase: true }, "", "#view-" + slide.id)
         setExpanded(true)
     }
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         function restore() {
             const index = slides.findIndex(item => location.hash === "#view-" + item.id)
-            if (index >= 0) goTo(index, true)
+            const cover = index >= 0 ? index : slides.findIndex(item => item.id === history.state?.showcaseCover)
+            if (cover >= 0 && wrap(target.current) !== cover) goTo(cover, true)
             setExpanded(index >= 0)
             setInfo(false)
             setPlaying(false)
@@ -239,7 +258,7 @@ export function Showcase({ summaries }: { summaries: Record<Archive["id"], React
                 element.setPointerCapture(e.pointerId)
                 drag.current = {
                     y: e.clientY, start: performance.now(), origin: 0,
-                    height: panel.current!.offsetHeight, moved: false, pointer: e.pointerId,
+                    height: panel.current!.getBoundingClientRect().height, moved: false, pointer: e.pointerId,
                 }
             }}
             onPointerMove={e => {
@@ -282,7 +301,7 @@ export function Showcase({ summaries }: { summaries: Record<Archive["id"], React
                 const change = Math.abs(dy) > gesture.height * .18 || flick
                 goTo(change ? Math.round(gesture.origin) - Math.sign(dy) : target.current)
             }}>
-            <div className="showcase-title" aria-hidden={!expanded}>
+            <div className="showcase-title" inert={!expanded}>
                 <h2>{slide.title}</h2><p>{slide.detail}</p>
                 <div className="dock" role="group" aria-label={`${slide.title} actions`}>
                     <button ref={closeButton} type="button" className="tool tool-primary" aria-label="Back to Home"
@@ -316,15 +335,23 @@ export function Showcase({ summaries }: { summaries: Record<Archive["id"], React
                     {!expanded ? <>
                         <button type="button" className="card-hit" ref={expandButton} aria-label={`Explore ${slide.title}`}
                             onClick={e => { if (!e.detail) drag.current.moved = false; expand() }} />
-                        {"href" in slide && <Link className="title-hit" href={slide.href} aria-label={`Open ${slide.title}`}>{slide.title}<ArrowUpRight aria-hidden /></Link>}
-                    </> : "href" in slide ? (
-                        info ? <div className="card-reading">{summaries[slide.id]}</div>
-                            : <Link className="card-hit" href={slide.href} aria-label={`Visit ${slide.title}`} />
-                    ) : <MediaPanel kind={slide.id} index={selection[slide.id]} choose={chooseMedia}
-                        playing={playing} setPlaying={setPlaying} info={info} />}
+                        {"href" in slide && <Link className="title-hit" href={slide.href} onNavigate={rememberCover}
+                            aria-label={`Open ${slide.title}`}>{slide.title}<ArrowUpRight aria-hidden /></Link>}
+                    </> : "href" in slide && !info && (
+                        <Link className="card-hit" href={slide.href} aria-label={`Visit ${slide.title}`} />
+                    )}
+                    <AnimatePresence>
+                        {expanded && (media || info) && (
+                            <PreviewContent>
+                                {"href" in slide ? <div className="card-reading">{summaries[slide.id]}</div> :
+                                    <MediaPanel kind={slide.id} index={selection[slide.id]} choose={chooseMedia}
+                                        playing={playing} setPlaying={setPlaying} info={info} />}
+                            </PreviewContent>
+                        )}
+                    </AnimatePresence>
                 </div>
             </div>
-            <div className="slide-dots" role="group" aria-label="Choose a section">
+            <div className="slide-dots" role="group" aria-label="Choose a section" inert={expanded}>
                 {slides.map((item, index) => (
                     <button type="button" key={item.id} aria-label={item.title} aria-current={index === current ? "true" : undefined}
                         onClick={() => select(index)}><span>{item.title}</span></button>
